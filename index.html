@@ -129,7 +129,7 @@ button:disabled{cursor:default}
 .res-in{padding:14px 28px 18px;display:grid;grid-template-rows:auto 1fr;min-width:0}
 .res-top{display:flex;justify-content:space-between;font-size:20px;font-weight:600}
 .res-body{display:grid;grid-template-columns:auto 1fr;gap:32px;align-items:center;min-width:0}
-.res-word{font-size:220px;font-weight:800;line-height:.9;letter-spacing:-5px}
+.res-word{font-size:160px;font-weight:800;line-height:.9;letter-spacing:-4px}
 .res-det{min-width:0}
 .res-reason{font-size:40px;font-weight:700;line-height:1.1}
 .res-guide{font-size:22px;margin-top:8px}
@@ -311,9 +311,9 @@ button:disabled{cursor:default}
       <label><input type="checkbox" id="offPlc"> PLC</label>
     </fieldset>
     <fieldset><legend>Kemasan masuk titik scan</legend>
-      <button type="button" id="simOk">Kemasan OK</button>
-      <label>NG reason <select id="simNg"></select></label>
-      <button type="button" id="simNgGo">Kemasan NG</button>
+      <button type="button" id="simOk">Kemasan PASS</button>
+      <label>FAIL reason <select id="simNg"></select></label>
+      <button type="button" id="simNgGo">Kemasan FAIL</button>
       <button type="button" id="simLift">Kemasan diangkat</button>
     </fieldset>
     <fieldset><legend>Handheld</legend>
@@ -352,7 +352,7 @@ var PRODUCTS=[
   {id:'CONTOH-005',name:'Produk contoh E',vol:'2,5 L'},
   {id:'CONTOH-006',name:'Produk contoh F',vol:'20 L'}
 ];
-/* Alasan NG mengikuti FDS 5.4. img: NG yang gambarnya disimpan. */
+/* Alasan FAIL mengikuti FDS 5.4. img: FAIL yang gambarnya disimpan. */
 var REASONS={
   inner_noread:{t:'Inner no read',g:'Top camera gagal baca. Cek sachet di dasar kemasan.',img:true},
   outer_noread:{t:'Outer no read',g:'Side camera gagal baca. Cek label dan arahnya ke kamera.',img:true},
@@ -469,7 +469,7 @@ function navHTML(){
   var NAV=[
     {k:'operasi',n:'Operation',s:'Layar utama'},
     {k:'cari',n:'Search &amp; Delete',s:'Cari dan hapus pair'},
-    {k:'alarm',n:'Alarm History',s:'NG dan alarm batch aktif'},
+    {k:'alarm',n:'Alarm History',s:'FAIL dan alarm batch aktif'},
     {k:'laporan',n:'Batch Report',s:'Summary dan export'},
     {k:'audit',n:'Audit Trail',s:c.audit?'Riwayat aksi':'Supervisor, Administrator',off:!c.audit},
     {k:'atur',n:'Settings',s:c.cfg?'Parameter line':'Administrator',off:!c.cfg}
@@ -491,7 +491,7 @@ function camHTML(which){
   else{
     var v=top?L.inner:L.outer;
     if(v==null&&L.reason==='timeout'){img=['Tidak ada hasil dari kamera','Hasil tidak masuk dalam batas waktu.'];tag=['No result','ng'];}
-    else if(v==null){img=['Image saat no read','Placeholder: image kamera ditampilkan saat NG.'];tag=['No read','ng'];}
+    else if(v==null){img=['Image saat no read','Placeholder: image kamera ditampilkan saat FAIL.'];tag=['No read','ng'];}
     else{img=['Image '+name.toLowerCase(),'Placeholder: image dari Cognex DataMan SDK.'];tag=['Read OK','ok'];code=v;}
   }
   return '<section class="panel cam"><div class="panel-h"><span>'+name+'</span><small>'+(top?'inner code':'outer code')+'</small></div>'+
@@ -509,12 +509,12 @@ function resultVM(){
     var n=S.batch?S.cnt.bypass:S.bypassIdle;
     return {v:'bypass',wide:1,label:'Mode, diaktifkan oleh '+esc(S.bypassBy),word:'Bypass',reason:'Kemasan lewat tanpa inspeksi',guide:'Kemasan lewat selama bypass: '+n+'. Kamera tidak di-trigger.',time:S.bypassAt,lamps:{}};
   }
-  if(L&&L.type==='ok')return {v:'ok',label:'Last result',word:'OK',reason:'Pair saved',guide:'',pair:L,time:L.t,lamps:{g:1}};
+  if(L&&L.type==='ok')return {v:'ok',label:'Last result',word:'PASS',reason:'Pair saved',guide:'',pair:L,time:L.t,lamps:{g:1}};
   if(L&&L.type==='ng'){
     var r=REASONS[L.reason];
-    return {v:'ng',label:'Last result',word:'NG',reason:r.t,guide:r.g+ngTail(L.reason),pair:L,time:L.t,lamps:{r:1}};
+    return {v:'ng',label:'Last result',word:'FAIL',reason:r.t,guide:r.g+ngTail(L.reason),pair:L,time:L.t,lamps:{r:1}};
   }
-  if(!S.batch)return {v:'idle',wide:1,label:'Status',word:'No Active Batch',reason:'Start batch dulu untuk mulai inspeksi',guide:'Kemasan yang masuk sekarang akan jadi NG.',lamps:{}};
+  if(!S.batch)return {v:'idle',wide:1,label:'Status',word:'No Active Batch',reason:'Start batch dulu untuk mulai inspeksi',guide:'Kemasan yang masuk sekarang akan jadi FAIL.',lamps:{}};
   return {v:'idle',wide:1,label:'Status',word:'Ready',reason:'Batch aktif, menunggu kemasan',guide:'',lamps:{}};
 }
 function missTxt(reason){return reason==='timeout'?'no result':'no read';}
@@ -537,11 +537,11 @@ function cntHTML(){
   var c=S.cnt||newCnt(),pairs=c.good+c.hhImport-c.hhDelete;
   return '<section class="panel cnt" aria-label="Batch counter"><div class="cnt-main">'+
     '<div><span>Total scan</span><b class="num">'+c.total+'</b></div>'+
-    '<div data-c="ok"><span>OK</span><b class="num">'+c.good+'</b></div>'+
-    '<div data-c="ng"><span>NG</span><b class="num">'+c.reject+'</b></div></div>'+
+    '<div data-c="ok"><span>PASS</span><b class="num">'+c.good+'</b></div>'+
+    '<div data-c="ng"><span>FAIL</span><b class="num">'+c.reject+'</b></div></div>'+
     '<div class="cnt-sub"><div>No read<b class="num">'+c.noread+'</b></div><div>Handheld import<b class="num">'+c.hhImport+'</b></div><div>Handheld delete<b class="num">'+c.hhDelete+'</b></div><div>Total pair<b class="num">'+pairs+'</b></div><div>Bypass count<b class="num">'+c.bypass+'</b></div></div></section>';
 }
-function evTag(e){return e.type==='ok'?['OK','ok']:e.type==='ng'?['NG','ng']:e.type==='alarm'?['ALM','ng']:['HH',''];}
+function evTag(e){return e.type==='ok'?['PASS','ok']:e.type==='ng'?['FAIL','ng']:e.type==='alarm'?['ALM','ng']:['HH',''];}
 function evCodes(e){
   if(e.type==='alarm')return '';
   var miss=missTxt(e.reason);
@@ -628,13 +628,13 @@ function laporanHTML(){
   var x=can().exp;
   return '<div class="lp"><section class="panel lp-left"><div class="panel-h"><span>Batch Report <span class="mono">'+esc(b.no)+'</span></span><small>'+esc(b.prod.name)+', '+esc(b.date)+'</small></div>'+
     '<p class="lp-status">'+st+'</p><div><table class="tbl"><tbody>'+
-    row('Total scan',c.total,'Good scan + reject quantity')+row('Good scan',c.good)+row('No read',c.noread,'Salah satu kamera gagal baca')+row('Reject quantity',c.reject,'Semua NG reason')+
+    row('Total scan',c.total,'Good scan + reject quantity')+row('Good scan',c.good)+row('No read',c.noread,'Salah satu kamera gagal baca')+row('Reject quantity',c.reject,'Semua FAIL reason')+
     row('Handheld import',c.hhImport)+row('Handheld delete',c.hhDelete,'Lewat handheld atau layar')+row('Total pair',c.good+c.hhImport-c.hhDelete,'Good scan + import - delete')+row('Bypass count',c.bypass,'Kemasan lewat selama bypass')+
     '</tbody></table></div><div class="actions"><p class="note" role="status">'+esc(S.lpMsg||(x?'':'Role '+S.role+' tidak bisa export report.'))+'</p>'+
     '<button type="button" class="btn" disabled>Export Excel (belum dirancang)</button>'+
     '<button type="button" class="btn btn--primary" data-a="csv" data-k="csv"'+(x?'':' disabled')+'>Export CSV</button></div></section>'+
     '<section class="panel lp-right"><div class="panel-h"><span>Alarm history</span><small>'+ev.length+' event</small></div>'+
-    (ev.length?'<ul class="ev-list">'+ev.map(evRow).join('')+'</ul>':'<div class="empty"><div>Tidak ada NG atau alarm di batch ini.</div></div>')+'</section></div>';
+    (ev.length?'<ul class="ev-list">'+ev.map(evRow).join('')+'</ul>':'<div class="empty"><div>Tidak ada FAIL atau alarm di batch ini.</div></div>')+'</section></div>';
 }
 
 /* Layar Search & Delete (FDS 5.10): cari pair di database lokal, lalu putuskan delete atau tidak */
@@ -678,7 +678,7 @@ function cariHTML(){
     '<section class="panel"><div class="panel-h"><span>Detail</span></div>'+pairDetHTML(r.res&&!r.busy?selPair():null)+'</section></div>';
 }
 
-/* Layar Alarm History (FDS bagian 9): NG dan alarm batch aktif, dikelompokkan per reason */
+/* Layar Alarm History (FDS bagian 9): FAIL dan alarm batch aktif, dikelompokkan per reason */
 function evDetHTML(e){
   if(!e)return '<div class="empty grow"><div>Pilih satu event untuk lihat detail.</div></div>';
   if(e.type==='alarm')return '<dl class="kv kv--det"><dt>Time</dt><dd class="num">'+dt(e.t)+'</dd><dt>Type</dt><dd>Device alarm</dd><dt>Event</dt><dd>'+esc(e.text)+'</dd><dt>Operator</dt><dd>'+esc(e.op)+'</dd></dl>'+
@@ -687,11 +687,11 @@ function evDetHTML(e){
   return '<dl class="kv kv--det"><dt>Time</dt><dd class="num">'+dt(e.t)+'</dd><dt>Reason</dt><dd>'+r.t+'</dd>'+
     '<dt>Inner code</dt><dd class="mono">'+esc(e.inner==null?miss:e.inner)+'</dd><dt>Outer code</dt><dd class="mono">'+esc(e.outer==null?miss:e.outer)+'</dd>'+
     '<dt>Operator</dt><dd>'+esc(e.op)+'</dd></dl><p class="det-guide">'+r.g+ngTail(e.reason)+'</p>'+
-    (r.img?'<div class="shots"><div class="cam-img"><div><b>NG image, top camera</b>Placeholder: image tersimpan di PC line.</div></div><div class="cam-img"><div><b>NG image, side camera</b>Placeholder: image tersimpan di PC line.</div></div></div>'
-      :'<p class="det-guide note">Image hanya disimpan untuk NG no read (FDS 5.4).</p><div class="grow"></div>');
+    (r.img?'<div class="shots"><div class="cam-img"><div><b>FAIL image, top camera</b>Placeholder: image tersimpan di PC line.</div></div><div class="cam-img"><div><b>FAIL image, side camera</b>Placeholder: image tersimpan di PC line.</div></div></div>'
+      :'<p class="det-guide note">Image hanya disimpan untuk FAIL no read (FDS 5.4).</p><div class="grow"></div>');
 }
 function alarmHTML(){
-  if(!S.batch)return '<div class="panel full"><div class="empty"><div><b>Belum ada batch aktif</b><br>Alarm History menampilkan NG dan alarm dari batch yang sedang berjalan.<br>Untuk batch yang sudah selesai, buka Batch Report.<br>'+
+  if(!S.batch)return '<div class="panel full"><div class="empty"><div><b>Belum ada batch aktif</b><br>Alarm History menampilkan FAIL dan alarm dari batch yang sedang berjalan.<br>Untuk batch yang sudah selesai, buka Batch Report.<br>'+
     '<button type="button" class="btn" data-a="nav" data-arg="laporan" data-k="toReport">Buka Batch Report</button></div></div></div>';
   var all=S.events.filter(function(e){return e.type==='ng'||e.type==='alarm';}),f=S.al.f;
   function match(e,k){return k==='all'||(k==='dev'?e.type==='alarm':e.reason===k);}
@@ -702,7 +702,7 @@ function alarmHTML(){
   var list=all.filter(function(e){return match(e,f);}),sel=list.filter(function(e){return e.id===S.al.sel;})[0]||null;
   var body=list.length?'<ul class="rows">'+list.map(function(e){var tag=evTag(e);
       return '<li><button type="button" data-a="alPick" data-arg="'+e.id+'" data-k="e-'+e.id+'" aria-pressed="'+(S.al.sel===e.id)+'"><span class="l1"><span class="mono num">'+hms(e.t)+'</span> '+esc(e.text)+'</span><span class="tag tag--'+tag[1]+'">'+tag[0]+'</span><small class="mono">'+esc(evCodes(e)||'Device')+'</small></button></li>';}).join('')+'</ul>'
-    :'<div class="empty grow"><div><b>Tidak ada event</b><br>'+(f==='all'?'Belum ada NG atau alarm di batch ini.':'Belum ada event "'+name(f)+'" di batch ini.')+'</div></div>';
+    :'<div class="empty grow"><div><b>Tidak ada event</b><br>'+(f==='all'?'Belum ada FAIL atau alarm di batch ini.':'Belum ada event "'+name(f)+'" di batch ini.')+'</div></div>';
   return '<div class="tri"><section class="panel"><div class="panel-h"><span>By reason</span><small>Batch <span class="mono">'+esc(S.batch.no)+'</span></small></div><ul class="rows">'+sum+'</ul></section>'+
     '<section class="panel"><div class="panel-h"><span>Alarm History</span><small>'+list.length+' event, '+name(f)+'</small></div>'+body+'</section>'+
     '<section class="panel"><div class="panel-h"><span>Detail</span></div>'+evDetHTML(sel)+'</section></div>';
@@ -1016,7 +1016,7 @@ function cycle(kind){
     say('Kemasan lewat saat bypass, tanpa inspeksi.');render();return;
   }
   var now=new Date(),L={type:kind==='ok'?'ok':'ng',reason:kind==='ok'?null:kind,inner:rnd(12),outer:rnd(20),t:now};
-  if(!S.batch){L.type='ng';L.reason='nobatch';S.last=L;say('Kemasan masuk tanpa batch aktif: NG.');render();return;}
+  if(!S.batch){L.type='ng';L.reason='nobatch';S.last=L;say('Kemasan masuk tanpa batch aktif: FAIL.');render();return;}
   var act=activePairs(),prev=act[act.length-1],note='';
   if(kind==='inner_noread')L.inner=null;
   if(kind==='outer_noread')L.outer=null;
@@ -1030,7 +1030,7 @@ function cycle(kind){
   else{c.reject++;if(kind==='inner_noread'||kind==='outer_noread')c.noread++;}
   S.unsent++;S.last=L;
   addEv({t:now,type:L.type,reason:L.reason,text:L.type==='ok'?'Pair saved':REASONS[kind].t,inner:L.inner,outer:L.outer});
-  say((L.type==='ok'?'Kemasan OK.':'Kemasan NG: '+REASONS[kind].t+'.')+note);
+  say((L.type==='ok'?'Kemasan PASS.':'Kemasan FAIL: '+REASONS[kind].t+'.')+note);
   render();
 }
 function hhScan(outcome){
