@@ -90,7 +90,11 @@ button:disabled{cursor:default}
 .hd-user b{display:block;font-size:20px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hd-clock{font-size:28px;font-weight:700}
 .hd .btn{min-height:60px;padding:0 20px;font-size:20px;border-color:#fff;background:transparent;color:#fff}
-.hd .btn:hover{background:#22304A}
+.hd .btn:hover:not(:disabled){background:#22304A}
+.hd .btn:disabled{border-color:var(--ink-3);color:var(--on-ink)}
+.hd-modebox{display:flex;align-items:center;gap:10px}
+.hd-byp{line-height:1.15;white-space:nowrap}
+.hd-byp small{display:block;font-size:16px;font-weight:400}
 
 .main{padding:16px;min-height:0}
 .panel{background:var(--panel);border-radius:4px;min-height:0;overflow:hidden;overflow:clip}
@@ -298,7 +302,6 @@ button:disabled{cursor:default}
     </fieldset>
     <fieldset><legend>Kondisi</legend>
       <label>Server <select id="simServer"><option value="1">Connected</option><option value="0">Disconnected</option></select></label>
-      <label>PLC mode <select id="simMode"><option value="inspeksi">Inspection</option><option value="bypass">Bypass</option></select></label>
       <button type="button" id="simSync">Run sync</button>
       <button type="button" id="simOther">Terima pair line lain</button>
     </fieldset>
@@ -385,14 +388,28 @@ function newSr(by){return {by:by||'code',q:'',err:'',res:null,busy:false,sel:nul
 var S={screen:'login',user:'',role:'Operator',lineType:'otomatis',lineNo:6,server:true,plcMode:'inspeksi',
   dev:{camTop:true,camSide:true,plc:true},needReset:false,
   batch:null,last:null,events:[],pairs:[],cnt:null,unsent:0,syncAt:null,
-  hh:'baca',hhLast:null,mb:newMb(),loginErr:'',report:null,modal:null,modalReturn:null,lpMsg:'',bypassIdle:0,bypassRun:0,
+  hh:'baca',hhLast:null,mb:newMb(),loginErr:'',report:null,modal:null,modalReturn:null,lpMsg:'',bypassIdle:0,bypassRun:0,bypassAt:null,bypassBy:'',
   seq:0,db:[],audit:[],sr:newSr(),al:{f:'all',sel:null},au:{f:'all'},set:null,focusSel:null,
   cfg:{ipTop:'192.168.10.11',ipSide:'192.168.10.12',ipPlc:'192.168.10.20',server:'192.168.20.5',tDiam:500,tBaca:500,tHasil:1000,tHb:2000}};
 
 /* Hak role mengikuti FDS bagian 8 */
 function can(){
   var r=S.role,sup=r==='Supervisor'||r==='Administrator';
-  return {batch:r!=='Viewer',hhWrite:r!=='Viewer',exp:r!=='Viewer',delDone:sup,audit:sup,cfg:r==='Administrator'};
+  return {batch:r!=='Viewer',hhWrite:r!=='Viewer',exp:r!=='Viewer',bypass:sup,delDone:sup,audit:sup,cfg:r==='Administrator'};
+}
+/* Bypass (FDS 5.6): diaktifkan dari layar, lalu aplikasi mengirim mode ke PLC. Tidak ada selector di panel. */
+function bypassOn(){return S.plcMode==='bypass'&&S.dev.plc;}
+function bypassWhy(){return !can().bypass?'Supervisor, Administrator':(!S.dev.plc?'PLC disconnected':'');}
+function setMode(m){
+  S.plcMode=m;S.last=null;
+  if(m==='bypass'){
+    S.bypassRun=0;S.bypassAt=new Date();S.bypassBy=S.user;
+    audit('alarm','Bypass ON',S.batch?'Batch '+S.batch.no+' aktif':'Tidak ada batch aktif','Inspection','Bypass');
+    say('Bypass aktif. Kemasan lewat tanpa inspeksi.');
+  }else{
+    audit('alarm','Bypass OFF','Kemasan lewat selama bypass: '+S.bypassRun,'Bypass','Inspection');
+    say('Kembali ke mode Inspection.');
+  }
 }
 function lineName(){return 'Line '+S.lineNo;}
 function say(t){$('#simMsg').textContent=t||'';}
@@ -435,9 +452,11 @@ function normalize(){
 function headerHTML(){
   function d(k,name,on){return '<div class="dev" data-k="'+k+'" data-s="'+(on?'on':'off')+'"><i></i><b>'+name+'</b><span>'+(on?'Connected':'Disconnected')+'</span></div>';}
   var mode=!S.dev.plc?'Mode: Unknown':(S.plcMode==='bypass'?'Mode: Bypass':'Mode: Inspection');
+  var why=bypassWhy();
   return '<header class="hd">'+
     '<div class="hd-line"><b>'+lineName()+'</b><span>Line '+S.lineType+'</span></div>'+
-    '<div class="hd-mode" data-m="'+(S.dev.plc?S.plcMode:'x')+'">'+mode+'</div>'+
+    '<div class="hd-modebox"><div class="hd-mode" data-m="'+(S.dev.plc?S.plcMode:'x')+'">'+mode+'</div>'+
+    '<button type="button" class="btn hd-byp" data-a="bypassAsk" data-k="bypass"'+(why?' disabled':'')+'>'+(S.plcMode==='bypass'?'Back to Inspection':'Activate Bypass')+(why?'<small>'+why+'</small>':'')+'</button></div>'+
     '<div class="hd-devs">'+d('camTop','Top Camera',S.dev.camTop)+d('camSide','Side Camera',S.dev.camSide)+d('plc','PLC',S.dev.plc)+d('server','Server',S.server)+'</div>'+
     '<div class="hd-sync" data-p="'+(S.unsent>0?1:0)+'"><span>'+(S.syncAt?'Last sync '+hms(S.syncAt):'Belum pernah sync')+'</span><b class="num">'+S.unsent+' pending</b></div>'+
     '<div class="hd-user"><b>'+esc(S.user)+'</b><span>'+S.role+'</span></div>'+
@@ -485,10 +504,10 @@ function ngTail(reason){
 }
 function resultVM(){
   var a=alarm(),L=S.last;
-  if(a)return {v:'alarm',wide:1,label:'Alarm',word:'Alarm',reason:a.t,guide:a.g,lamps:{r:1},reset:a.reset};
+  if(a&&!bypassOn())return {v:'alarm',wide:1,label:'Alarm',word:'Alarm',reason:a.t,guide:a.g,lamps:{r:1},reset:a.reset};
   if(S.plcMode==='bypass'){
     var n=S.batch?S.cnt.bypass:S.bypassIdle;
-    return {v:'bypass',wide:1,label:'PLC mode',word:'Bypass',reason:'Kemasan lewat tanpa inspeksi',guide:'Kemasan lewat selama bypass: '+n+'. Kamera tidak di-trigger.',lamps:{}};
+    return {v:'bypass',wide:1,label:'Mode, diaktifkan oleh '+esc(S.bypassBy),word:'Bypass',reason:'Kemasan lewat tanpa inspeksi',guide:'Kemasan lewat selama bypass: '+n+'. Kamera tidak di-trigger.',time:S.bypassAt,lamps:{}};
   }
   if(L&&L.type==='ok')return {v:'ok',label:'Last result',word:'OK',reason:'Pair saved',guide:'',pair:L,time:L.t,lamps:{g:1}};
   if(L&&L.type==='ng'){
@@ -891,7 +910,7 @@ function doSearch(){
 function openModal(m,returnKey){S.modal=m;S.modalReturn=returnKey;}
 var A={
   nav:function(arg){S.screen=arg;S.lpMsg='';if(arg==='atur')S.set=newSet();},
-  logout:function(){openModal({title:'Logout dari aplikasi?',body:S.batch?['Batch '+S.batch.no+' masih aktif.','Setelah logout, inspeksi berhenti sampai ada user yang login lagi.']:['Anda kembali ke layar login.'],ok:'Logout',act:'logoutGo'},'logout');},
+  logout:function(){openModal({title:'Logout dari aplikasi?',body:(S.batch?['Batch '+S.batch.no+' masih aktif.','Setelah logout, inspeksi berhenti sampai ada user yang login lagi.']:['Anda kembali ke layar login.']).concat(S.plcMode==='bypass'?['Mode Bypass tetap aktif sampai dimatikan oleh Supervisor atau Administrator.']:[]),ok:'Logout',act:'logoutGo'},'logout');},
   logoutGo:function(){audit('access','Logout',S.batch?'Batch '+S.batch.no+' masih aktif':'');S.modal=null;S.screen='login';S.loginErr='';},
   goStart:function(){S.screen='mulai';S.mb.err='';},
   mbTab:function(arg){S.mb.tab=arg;S.mb.err='';},
@@ -901,6 +920,16 @@ var A={
   endAsk:function(){openModal({title:'End batch '+S.batch.no+'?',body:['Final sync dijalankan, lalu summary batch ditampilkan.'].concat(S.server?[]:['Server sedang disconnected. Batch tetap bisa di-end, dan report di server ditandai belum lengkap sampai sync selesai.']),ok:'End Batch',act:'endGo'},'endAsk');},
   endGo:function(){endBatch();},
   modalClose:function(){S.modal=null;},
+  bypassAsk:function(){
+    if(bypassWhy())return false;
+    if(S.plcMode==='bypass')openModal({title:'Kembali ke mode Inspection?',body:['Kamera di-trigger lagi untuk tiap kemasan.','Kemasan lewat selama bypass ini: '+S.bypassRun+'.','Aksi ini dicatat di Audit Trail.'],ok:'Back to Inspection',act:'bypassGo'},'bypass');
+    else openModal({title:'Activate bypass di '+lineName()+'?',body:['Kamera tidak di-trigger. Kemasan lewat tanpa inspeksi, dan tidak ada pair yang tersimpan.','Selama bypass, yang dicatat hanya jumlah kemasan lewat, waktu, dan user.','Aksi ini dicatat di Audit Trail.'],ok:'Activate Bypass',act:'bypassGo'},'bypass');
+  },
+  bypassGo:function(){
+    var why=bypassWhy();S.modal=null;
+    if(why){say('Mode tidak berubah: '+why+'.');return;}
+    setMode(S.plcMode==='bypass'?'inspeksi':'bypass');
+  },
   hh:function(arg){S.hh=arg;},
   reset:function(){S.needReset=false;S.last=null;audit('alarm','Reset alarm','Device sudah tersambung lagi');say('Alarm di-reset.');},
   csv:function(){exportCsv();},
@@ -980,7 +1009,7 @@ document.addEventListener('keydown',function(e){
 /* ---------- Panel simulasi ---------- */
 function cycle(kind){
   if(S.screen==='login'){say('Login dulu untuk menjalankan simulasi.');return;}
-  if(alarm()){say('Inspeksi ditahan karena ada alarm aktif.');return;}
+  if(alarm()&&!bypassOn()){say('Inspeksi ditahan karena ada alarm aktif.');return;}
   if(S.plcMode==='bypass'){
     if(S.batch)S.cnt.bypass++;else S.bypassIdle++;
     S.bypassRun++;
@@ -1049,7 +1078,7 @@ function setDev(k,on){
   render();
 }
 function syncSim(){
-  $('#simLine').value=S.lineType;$('#simRole').value=S.role;$('#simServer').value=S.server?'1':'0';$('#simMode').value=S.plcMode;
+  $('#simLine').value=S.lineType;$('#simRole').value=S.role;$('#simServer').value=S.server?'1':'0';
   $('#offTop').checked=!S.dev.camTop;$('#offSide').checked=!S.dev.camSide;$('#offPlc').checked=!S.dev.plc;
 }
 $('#simNg').innerHTML=Object.keys(REASONS).filter(function(k){return k!=='nobatch';}).map(function(k){return '<option value="'+k+'">'+REASONS[k].t+'</option>';}).join('');
@@ -1064,14 +1093,6 @@ $('#simServer').addEventListener('change',function(e){
   S.server=e.target.value==='1';
   if(S.server){runSync();say('Server connected lagi. Sync ulang selesai.');}else say('Server disconnected. Line tetap jalan, data menunggu sync.');
   render();
-});
-$('#simMode').addEventListener('change',function(e){
-  var was=S.plcMode;S.plcMode=e.target.value;S.last=null;
-  if(was!==S.plcMode){
-    if(S.plcMode==='bypass'){S.bypassRun=0;audit('alarm','Bypass ON','Selector bypass di panel','Inspection','Bypass');}
-    else audit('alarm','Bypass OFF','Kemasan lewat selama bypass: '+S.bypassRun,'Bypass','Inspection');
-  }
-  say('PLC mode: '+(S.plcMode==='bypass'?'Bypass':'Inspection')+'.');render();
 });
 $('#simSync').addEventListener('click',function(){say(runSync()?'Sync selesai.':'Sync gagal karena server disconnected.');render();});
 $('#simOther').addEventListener('click',function(){
