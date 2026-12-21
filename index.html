@@ -567,8 +567,8 @@ function batchHTML(){
     '<div class="batch-name">'+esc(b.prod.name)+'</div>'+
     '<dl class="kv"><dt>Product ID</dt><dd class="mono">'+esc(b.prod.id)+'</dd><dt>Volume</dt><dd>'+esc(b.prod.vol)+'</dd>'+
     '<dt>Batch No.</dt><dd class="mono batch-no">'+esc(b.no)+'</dd><dt>Mfg Date</dt><dd class="num">'+esc(b.date)+'</dd><dt>Operator</dt><dd>'+esc(b.op)+'</dd></dl>'+
-    '<div class="pad"><button type="button" class="btn btn--block" data-a="endAsk" data-k="endAsk"'+(c.batch?'':' disabled')+'>End Batch</button>'+
-    (c.batch?'':'<p class="note">Role '+S.role+' tidak bisa end batch.</p>')+'</div></section>';
+    '<div class="pad"><button type="button" class="btn btn--block" data-a="endAsk" data-k="endAsk"'+(c.batch?'':' disabled')+'>Complete Batch</button>'+
+    (c.batch?'':'<p class="note">Role '+S.role+' tidak bisa complete batch.</p>')+'</div></section>';
 }
 function hhHTML(){
   var c=can();
@@ -623,7 +623,7 @@ function laporanHTML(){
   var act=!!S.batch,b=S.batch||S.report;
   if(!b)return '<div class="panel full"><div class="empty"><div><b>Belum ada batch di sesi ini</b><br>Start batch dari layar Operation. Summary-nya muncul di sini.</div></div></div>';
   var c=act?S.cnt:b.cnt,ev=(act?S.events:b.events).filter(function(e){return e.type==='ng'||e.type==='alarm';});
-  var st=act?'Batch masih berjalan. Angka masih berubah.':(b.complete?'Batch selesai '+hms(b.end)+'. Final sync OK.':'Batch selesai '+hms(b.end)+'. Server disconnected saat End Batch: report di server ditandai belum lengkap sampai sync selesai.');
+  var st=act?'Batch masih berjalan. Angka masih berubah.':(b.complete?'Batch selesai '+hms(b.end)+'. Final sync OK.':'Batch selesai '+hms(b.end)+'. Server disconnected saat Complete Batch: report di server ditandai belum lengkap sampai sync selesai.');
   function row(n,v,s){return '<tr><th scope="row">'+n+(s?'<small>'+s+'</small>':'')+'</th><td class="num">'+v+'</td></tr>';}
   var x=can().exp;
   return '<div class="lp"><section class="panel lp-left"><div class="panel-h"><span>Batch Report <span class="mono">'+esc(b.no)+'</span></span><small>'+esc(b.prod.name)+', '+esc(b.date)+'</small></div>'+
@@ -760,7 +760,7 @@ function aturHTML(){
   var notes='<ul class="st-notes"><li>T_hasil harus lebih besar dari T_baca.</li>'+
     (auto?'<li>T_baca tidak boleh lebih lama dari waktu kode berada di bidang pandang kamera.</li><li>T_hasil harus lebih pendek dari waktu tempuh kemasan dari titik scan ke pusher.</li>':'')+'</ul>';
   var info=st.errMsg?'<p class="err" role="alert">'+esc(st.errMsg)+'</p>'
-    :'<p class="note" role="status">'+esc(lock?'Setting terkunci selama batch aktif. End batch dulu.':st.msg)+'</p>';
+    :'<p class="note" role="status">'+esc(lock?'Setting terkunci selama batch aktif. Complete batch dulu.':st.msg)+'</p>';
   return '<form class="st" data-form="set" novalidate>'+left+
     '<section class="panel"><div class="panel-h"><span>Timing parameter</span><small>FDS 5.3, angka awal (Rencana Konsep / Draft)</small></div>'+rows+notes+
     '<div class="grow"></div><div class="actions">'+info+
@@ -868,10 +868,10 @@ function startBatch(via){
 }
 function endBatch(){
   var ok=runSync();
-  audit('batch','End batch','Batch '+S.batch.no+', final sync '+(ok?'OK':'pending'),'Batch '+S.batch.no,'No batch');
+  audit('batch','Complete batch','Batch '+S.batch.no+', final sync '+(ok?'OK':'pending'),'Batch '+S.batch.no,'No batch');
   S.report={prod:S.batch.prod,no:S.batch.no,date:S.batch.date,start:S.batch.start,op:S.batch.op,end:new Date(),cnt:S.cnt,events:S.events,pairs:S.pairs,complete:ok};
   S.batch=null;S.cnt=null;S.last=null;S.events=[];S.pairs=[];S.hhLast=null;S.lpMsg='';S.modal=null;S.screen='laporan';
-  say(ok?'Batch di-end. Final sync selesai.':'Batch di-end saat server disconnected. Data menunggu sync.');
+  say(ok?'Batch di-complete. Final sync selesai.':'Batch di-complete saat server disconnected. Data menunggu sync.');
 }
 function buildCsv(){
   var b=S.batch||S.report;if(!b)return null;
@@ -917,7 +917,7 @@ var A={
   mbPick:function(arg){S.mb.prod=PRODUCTS.filter(function(p){return p.id===arg;})[0]||null;S.mb.err='';},
   mbCancel:function(){S.screen='operasi';S.mb=newMb();},
   mbConfirmScan:function(){var s=S.mb.scan;if(s){S.mb.prod=s.prod;S.mb.no=s.no;S.mb.date=s.date;}startBatch('scan work order');return false;},
-  endAsk:function(){openModal({title:'End batch '+S.batch.no+'?',body:['Final sync dijalankan, lalu summary batch ditampilkan.'].concat(S.server?[]:['Server sedang disconnected. Batch tetap bisa di-end, dan report di server ditandai belum lengkap sampai sync selesai.']),ok:'End Batch',act:'endGo'},'endAsk');},
+  endAsk:function(){openModal({title:'Complete batch '+S.batch.no+'?',body:['Final sync dijalankan, lalu summary batch ditampilkan.'].concat(S.server?[]:['Server sedang disconnected. Batch tetap bisa di-complete, dan report di server ditandai belum lengkap sampai sync selesai.']),ok:'Complete Batch',act:'endGo'},'endAsk');},
   endGo:function(){endBatch();},
   modalClose:function(){S.modal=null;},
   bypassAsk:function(){
@@ -1062,7 +1062,7 @@ function hhScan(outcome){
 }
 function scanWo(){
   if(S.screen==='login'){say('Login dulu untuk menjalankan simulasi.');return;}
-  if(S.batch){say('Batch masih aktif. End batch dulu sebelum scan work order.');return;}
+  if(S.batch){say('Batch masih aktif. Complete batch dulu sebelum scan work order.');return;}
   if(!can().batch){say('Role '+S.role+' tidak bisa start batch.');return;}
   if(!(S.hh==='start'||(S.screen==='mulai'&&S.mb.tab==='scan'))){say('Pilih handheld mode Start dulu, atau buka Start Batch lalu Scan Work Order.');return;}
   S.screen='mulai';S.mb.tab='scan';S.mb.err='';
