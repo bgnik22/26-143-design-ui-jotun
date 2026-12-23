@@ -800,7 +800,7 @@ function loginHTML(){
     '<div class="field"><label for="lp">Password</label><input class="inp" id="lp" name="p" type="password" autocomplete="off"></div>'+
     '<p class="err" role="alert">'+esc(S.loginErr)+'</p>'+
     '<button type="submit" class="btn btn--primary btn--xl">Login</button>'+
-    '<p class="note">Server '+(S.server?'connected':'disconnected')+'. Di rancangan ini password apa pun diterima, dan role dipilih di panel simulasi.</p></form>';
+    '<p class="note">'+(S.batch?'Batch '+esc(S.batch.no)+' masih aktif. Inspeksi tetap berjalan, dan hasilnya dicatat atas nama '+esc(S.user)+' sampai user berikutnya login. ':'')+'Server '+(S.server?'connected':'disconnected')+'. Di rancangan ini password apa pun diterima, dan role dipilih di panel simulasi.</p></form>';
 }
 function modalHTML(){
   var m=S.modal;if(!m)return '';
@@ -917,7 +917,7 @@ function doSearch(){
 function openModal(m,returnKey){S.modal=m;S.modalReturn=returnKey;}
 var A={
   nav:function(arg){S.screen=arg;S.lpMsg='';if(arg==='atur')S.set=newSet();},
-  logout:function(){openModal({title:'Logout dari aplikasi?',body:(S.batch?['Batch '+S.batch.no+' masih aktif.','Setelah logout, inspeksi berhenti sampai ada user yang login lagi.']:['Anda kembali ke layar login.']).concat(S.plcMode==='bypass'?['Mode Bypass tetap aktif sampai dimatikan oleh Supervisor atau Administrator.']:[]),ok:'Logout',act:'logoutGo'},'logout');},
+  logout:function(){openModal({title:'Logout dari aplikasi?',body:(S.batch?['Batch '+S.batch.no+' masih aktif.','Setelah logout, inspeksi tetap berjalan dan layar terkunci sampai ada user yang login lagi.']:['Anda kembali ke layar login.']).concat(S.plcMode==='bypass'?['Mode Bypass tetap aktif sampai dimatikan oleh Supervisor atau Administrator.']:[]),ok:'Logout',act:'logoutGo'},'logout');},
   logoutGo:function(){audit('access','Logout',S.batch?'Batch '+S.batch.no+' masih aktif':'');S.modal=null;S.screen='login';S.loginErr='';},
   goStart:function(){S.screen='mulai';S.mb.err='';},
   mbTab:function(arg){S.mb.tab=arg;S.mb.err='';},
@@ -1015,7 +1015,7 @@ document.addEventListener('keydown',function(e){
 
 /* ---------- Panel simulasi ---------- */
 function cycle(kind){
-  if(S.screen==='login'){say('Login dulu untuk menjalankan simulasi.');return;}
+  if(S.screen==='login'&&!S.batch){say('Login dulu untuk menjalankan simulasi.');return;}
   if(alarm()&&!bypassOn()){say('Inspeksi ditahan karena ada alarm aktif.');return;}
   if(S.plcMode==='bypass'){
     if(S.batch)S.cnt.bypass++;else S.bypassIdle++;
