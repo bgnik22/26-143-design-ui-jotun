@@ -126,6 +126,12 @@ button:disabled{cursor:default}
 .lamps i[data-on="1"][data-c="y"]{background:var(--lamp-y)}
 .lamps i[data-on="1"][data-c="g"]{background:var(--lamp-g)}
 .lamps i[data-on="1"][data-c="b"]{background:var(--lamp-b)}
+/* Kedip mengikuti lampu tower yang asli: aksi handheld berhasil (hijau) atau ditolak (kuning) */
+.lamps i[data-blink]{animation:kedip .6s steps(1,end) infinite}
+.lamps i[data-blink][data-c="g"]{--kedip:var(--lamp-g)}
+.lamps i[data-blink][data-c="y"]{--kedip:var(--lamp-y)}
+@keyframes kedip{0%{background:var(--kedip)}50%{background:var(--lamp-off)}100%{background:var(--lamp-off)}}
+@media (prefers-reduced-motion:reduce){.lamps i[data-blink]{animation:none;background:var(--kedip)}}
 .res-in{padding:14px 28px 18px;display:grid;grid-template-rows:auto 1fr;min-width:0}
 .res-top{display:flex;justify-content:space-between;font-size:20px;font-weight:600}
 .res-body{display:grid;grid-template-columns:auto 1fr;gap:32px;align-items:center;min-width:0}
@@ -136,6 +142,8 @@ button:disabled{cursor:default}
 .res[data-v="ok"] .res-in{background:var(--ok);color:#fff}
 .res[data-v="ng"] .res-in,.res[data-v="alarm"] .res-in{background:var(--ng);color:#fff}
 .res[data-v="bypass"] .res-in{background:var(--warn);color:var(--ink)}
+/* Alarm yang tidak menahan line: panel tetap netral karena lampu merah tidak menyala */
+.res[data-v="note"] .res-word,.res[data-v="note"] .res-reason{color:var(--ng)}
 .res[data-wide="1"] .res-body{grid-template-columns:1fr;gap:6px;align-content:center}
 .res[data-wide="1"] .res-word{font-size:76px;letter-spacing:-1.5px;line-height:1}
 .res-det .btn{margin-top:14px;min-height:64px}
@@ -174,6 +182,13 @@ button:disabled{cursor:default}
 .hh-modes .btn{padding:0 10px}
 .hh-modes .btn[aria-pressed="true"]{background:var(--ink);color:#fff}
 .hh-desc{padding:0 18px;font-size:19px;margin:0}
+.hh-steps{list-style:none;margin:0 18px;padding:0;display:grid;gap:6px}
+.hh-steps li{display:grid;grid-template-columns:62px 1fr auto;gap:10px;align-items:center;min-height:42px;padding:0 14px;border:2px solid var(--line);border-radius:4px;background:var(--paper);font-size:20px;color:var(--ink-2)}
+.hh-steps li[data-s="now"]{border-color:var(--ink);background:var(--ink);color:#fff}
+.hh-steps li[data-s="done"] b{color:var(--ink)}
+.hh-steps b{font-weight:600;overflow-wrap:anywhere}
+.hh-steps small{font-size:18px}
+.hh-steps em{font-style:normal;font-size:26px;font-weight:700}
 .hh-last{margin:12px 18px 18px;padding:12px 14px;background:var(--paper);border-radius:4px;font-size:19px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center}
 .hh-last b{font-size:22px}
 .hh-last p{margin:0;grid-column:1 / -1;overflow-wrap:anywhere}
@@ -313,6 +328,10 @@ button:disabled{cursor:default}
       <label><input type="checkbox" id="offSide"> Side Camera</label>
       <label><input type="checkbox" id="offPlc"> PLC</label>
     </fieldset>
+    <fieldset><legend>Alarm PLC (line otomatis)</legend>
+      <label><input type="checkbox" id="offAir"> Low air pressure</label>
+      <button type="button" id="simRej">Reject not detected</button>
+    </fieldset>
     <fieldset><legend>Kemasan masuk titik scan</legend>
       <button type="button" id="simOk">Kemasan PASS</button>
       <label>FAIL reason <select id="simNg"></select></label>
@@ -373,13 +392,24 @@ var HH={
   'delete':{n:'Delete',d:'Scan salah satu kode. Pair-nya di-delete, kedua kode sekaligus.'},
   start:{n:'Start',d:'Scan work order untuk start batch.'}
 };
+var IMPORT_MS=10000; /* batas scan outer setelah inner, FDS 5.9 */
+var BLINK_MS=3000;   /* lama kedip lampu, belum ditetapkan di FDS */
 var DEVNAME={camTop:'Top Camera',camSide:'Side Camera',plc:'PLC'};
+/* dev: device terputus. plc: kode alarm dari PLC, hanya di line otomatis. */
+var ALM={
+  camTop:{t:'Top Camera disconnected',grp:'dev'},
+  camSide:{t:'Side Camera disconnected',grp:'dev'},
+  plc:{t:'PLC disconnected',grp:'dev'},
+  air:{t:'Low air pressure',grp:'plc'},
+  rej:{t:'Reject not detected',grp:'plc'}
+};
+var ALMGRP={dev:'Device alarm',plc:'PLC alarm'};
 /* Parameter waktu, angka awal FDS 5.3 (ms) */
 var DEF={otomatis:{tDiam:500,tBaca:500,tHasil:1000,tHb:2000},manual:{tDiam:500,tBaca:3000,tHasil:4000,tHb:2000}};
 var LBL={lineNo:'Line No.',lineType:'Line type',ipTop:'Top Camera IP',ipSide:'Side Camera IP',ipPlc:'PLC IP',server:'Server address',tDiam:'T_diam',tBaca:'T_baca',tHasil:'T_hasil',tHb:'T_heartbeat'};
 var PRM=[
   ['tDiam','Lama sensor harus stabil sebelum kamera di-trigger'],
-  ['tBaca','Lama kamera mencoba baca'],
+  ['tBaca','Batas lama kamera mencoba baca, dihitung dari trigger'],
   ['tHasil','Batas PLC menunggu hasil, dihitung dari trigger'],
   ['tHb','Lama heartbeat aplikasi boleh hilang sebelum PLC masuk mode Fail-safe']
 ];
@@ -389,7 +419,7 @@ function newMb(){return {tab:'manual',q:'',prod:null,no:'',date:ymd(new Date()),
 function newCnt(){return {total:0,good:0,noread:0,reject:0,hhImport:0,hhDelete:0,bypass:0};}
 function newSr(by){return {by:by||'code',q:'',err:'',res:null,busy:false,sel:null,rq:'',rby:'code',more:false};}
 var S={screen:'login',user:'',role:'Operator',lineType:'otomatis',lineNo:6,server:true,plcMode:'inspeksi',
-  dev:{camTop:true,camSide:true,plc:true},needReset:false,
+  dev:{camTop:true,camSide:true,plc:true},air:false,pend:{},blink:null,imp:null,
   batch:null,last:null,events:[],pairs:[],cnt:null,unsent:0,syncAt:null,
   hh:'baca',hhLast:null,mb:newMb(),loginErr:'',report:null,modal:null,modalReturn:null,lpMsg:'',bypassIdle:0,bypassRun:0,bypassAt:null,bypassBy:'',
   seq:0,db:[],audit:[],sr:newSr(),al:{f:'all',sel:null},au:{f:'all'},set:null,focusSel:null,
@@ -436,19 +466,52 @@ function delRule(p){
   return c.delDone?{ok:true,why:'Pair dari batch yang sudah selesai.'}:{ok:false,why:'Pair dari batch yang sudah selesai hanya bisa di-delete oleh Supervisor atau Administrator.'};
 }
 
+/* Alarm (FDS 5.7 dan 5.11). S.pend: alarm yang sudah terjadi dan belum di-reset.
+   hold: inspeksi ditahan. Di line manual hanya PLC putus (mode Fail-safe) yang menahan. */
+function almLive(k){return k==='air'?S.air:k==='rej'?false:!S.dev[k];}
+function almGuide(k){
+  var auto=S.lineType==='otomatis';
+  if(k==='plc')return auto?'Mode Fail-safe: semua kemasan di-reject dan konveyor berhenti. Cek kabel dan power PLC.':'Mode Fail-safe: kemasan tidak diperiksa. Cek kabel dan power PLC.';
+  if(k==='air')return 'Konveyor berhenti. Pulihkan tekanan udara, lalu tekan Reset Alarm.';
+  if(k==='rej')return 'Konveyor berhenti. Pastikan kemasan FAIL sudah dikeluarkan dari line, lalu tekan Reset Alarm.';
+  return auto?'Konveyor berhenti. Cek kabel dan power kamera, lalu tekan Reset Alarm.':'Line tidak berhenti, tetapi tiap kemasan FAIL sampai kamera tersambung lagi.';
+}
+function camOff(){
+  if(!S.dev.camTop&&!S.dev.camSide)return 'Kedua kamera disconnected';
+  return !S.dev.camTop?ALM.camTop.t:!S.dev.camSide?ALM.camSide.t:'';
+}
 function alarm(){
-  var off=[];
-  if(!S.dev.camTop)off.push('Top Camera');
-  if(!S.dev.camSide)off.push('Side Camera');
-  if(!S.dev.plc)off.push('PLC');
-  if(off.length)return {t:(off.length<3?off.join(' dan '):off[0]+', '+off[1]+', dan '+off[2])+' disconnected',g:'Inspeksi berhenti sampai device tersambung lagi.',reset:false};
-  if(S.needReset)return {t:'Device sudah tersambung lagi',g:'Tekan Reset Alarm untuk lanjut inspeksi.',reset:true};
-  return null;
+  var ks=Object.keys(ALM).filter(function(k){return S.pend[k];});
+  if(!ks.length)return null;
+  var hold=S.lineType==='otomatis'||!!S.pend.plc,on=[];
+  if(!S.dev.plc)on.push(['plc',ALM.plc.t]);
+  if(camOff())on.push(['cam',camOff()]);
+  if(S.dev.plc&&S.air)on.push(['air',ALM.air.t]);
+  if(S.dev.plc&&S.pend.rej)on.push(['rej',ALM.rej.t]);
+  if(on.length)return {t:on[0][1],g:almGuide(on[0][0])+(on.length>1?' Alarm lain: '+on.slice(1).map(function(a){return a[1];}).join(', ')+'.':''),
+    all:on.map(function(a){return a[1];}).join(', '),hold:hold,reset:!ks.some(almLive)};
+  var back=ks.length===1&&ks[0]==='air'?'Tekanan udara sudah pulih':S.pend.air?'Semua alarm sudah pulih':'Device sudah tersambung lagi';
+  return {t:back,g:hold?(S.lineType==='otomatis'?'Tekan Reset Alarm supaya konveyor bisa jalan lagi.':'Tekan Reset Alarm untuk lanjut inspeksi.'):'Kemasan sudah diperiksa normal lagi. Tekan Reset Alarm untuk menutup alarm.',all:back,hold:hold,reset:true};
+}
+function raise(k){
+  S.pend[k]=true;
+  if(S.batch)addEv({t:new Date(),type:'alarm',code:k,text:ALM[k].t,inner:'',outer:''});
+}
+/* Kedip lampu handheld (FDS 5.9, 5.12): hijau berhasil, kuning ditolak */
+function blink(c){
+  var b=S.blink={c:c,t:Date.now()};
+  setTimeout(function(){
+    if(S.blink!==b)return;
+    S.blink=null;
+    [].forEach.call(document.querySelectorAll('.lamps [data-blink]'),function(el){el.removeAttribute('data-blink');});
+  },BLINK_MS);
 }
 function normalize(){
   var c=can();
+  if(S.lineType==='manual'){S.air=false;delete S.pend.air;delete S.pend.rej;}
   if((S.hh==='import'||S.hh==='delete')&&(!S.batch||!c.hhWrite))S.hh='baca';
   if(S.hh==='start'&&(S.batch||!c.batch))S.hh='baca';
+  if(S.hh!=='import'||S.screen==='login')S.imp=null;
 }
 
 /* ---------- Tampilan ---------- */
@@ -507,16 +570,17 @@ function ngTail(reason){
 }
 function resultVM(){
   var a=alarm(),L=S.last;
-  if(a&&!bypassOn())return {v:'alarm',wide:1,label:'Alarm',word:'Alarm',reason:a.t,guide:a.g,lamps:{r:1},reset:a.reset};
+  if(a&&a.hold&&!bypassOn())return {v:'alarm',wide:1,label:'Alarm',word:'Alarm',reason:a.t,guide:a.g,lamps:{r:1},reset:a.reset,rst:1};
   if(S.plcMode==='bypass'){
     var n=S.batch?S.cnt.bypass:S.bypassIdle;
-    return {v:'bypass',wide:1,label:'Mode, diaktifkan oleh '+esc(S.bypassBy),word:'Bypass',reason:'Kemasan lewat tanpa inspeksi',guide:'Kemasan lewat selama bypass: '+n+'. Kamera tidak di-trigger.',time:S.bypassAt,lamps:{y:1}};
+    return {v:'bypass',wide:1,label:'Mode, diaktifkan oleh '+esc(S.bypassBy),word:'Bypass',reason:'Kemasan lewat tanpa inspeksi',guide:'Kemasan lewat selama bypass: '+n+'. Kamera tidak di-trigger.'+(a?' Alarm aktif: '+a.all+'.':''),time:S.bypassAt,lamps:{y:1}};
   }
   if(L&&L.type==='ok')return {v:'ok',label:'Last result',word:'PASS',reason:'Pair saved',guide:'',pair:L,time:L.t,lamps:{g:1}};
   if(L&&L.type==='ng'){
     var r=REASONS[L.reason];
-    return {v:'ng',label:'Last result',word:'FAIL',reason:r.t,guide:r.g+ngTail(L.reason),pair:L,time:L.t,lamps:{r:1}};
+    return {v:'ng',label:'Last result',word:'FAIL',reason:r.t,guide:(L.reason==='timeout'&&camOff()?camOff()+'.':r.g)+ngTail(L.reason),pair:L,time:L.t,lamps:{r:1}};
   }
+  if(a)return {v:'note',wide:1,label:'Alarm',word:'Alarm',reason:a.t,guide:a.g,lamps:{},reset:a.reset,rst:1};
   if(!S.batch)return {v:'idle',wide:1,label:'Status',word:'No Active Batch',reason:'Start batch dulu untuk mulai inspeksi',guide:'Kemasan yang masuk sekarang akan jadi FAIL.',lamps:{}};
   return {v:'idle',wide:1,label:'Status',word:'Ready',reason:'Batch aktif, menunggu kemasan',guide:'',lamps:{}};
 }
@@ -527,13 +591,16 @@ function pairHTML(L){
 }
 function resHTML(){
   var v=resultVM();
-  function lamp(c,on,name){return '<i data-c="'+c+'" data-on="'+(on?1:0)+'" role="img" aria-label="'+name+' lamp: '+(on?'ON':'OFF')+'"></i>';}
+  function lamp(c,on,name){
+    var bl=S.blink&&S.blink.c===c?Date.now()-S.blink.t:-1,go=bl>=0&&bl<BLINK_MS;
+    return '<i data-c="'+c+'" data-on="'+(on?1:0)+'"'+(go?' data-blink="1" style="animation-delay:-'+bl+'ms"':'')+' role="img" aria-label="'+name+' lamp: '+(go?'blinking':on?'ON':'OFF')+'"></i>';
+  }
   return '<section class="res" data-v="'+v.v+'" data-wide="'+(v.wide?1:0)+'" aria-live="polite">'+
     '<div class="lamps">'+lamp('r',v.lamps.r,'Red')+lamp('y',v.lamps.y,'Yellow')+lamp('g',v.lamps.g,'Green')+lamp('b',S.server,'Blue')+'</div>'+
     '<div class="res-in"><div class="res-top"><span>'+v.label+'</span><span class="num">'+(v.time?hms(v.time):'')+'</span></div>'+
     '<div class="res-body"><div class="res-word">'+v.word+'</div><div class="res-det"><div class="res-reason">'+v.reason+'</div>'+
     (v.guide?'<div class="res-guide">'+v.guide+'</div>':'')+(v.pair?pairHTML(v.pair):'')+
-    (v.v==='alarm'?'<button type="button" class="btn" data-a="reset" data-k="reset"'+(v.reset?'':' disabled')+'>Reset Alarm</button>':'')+
+    (v.rst?'<button type="button" class="btn" data-a="reset" data-k="reset"'+(v.reset?'':' disabled')+'>Reset Alarm</button>':'')+
     '</div></div></div></section>';
 }
 function cntHTML(){
@@ -578,11 +645,18 @@ function hhHTML(){
   function dis(k){if(k==='import'||k==='delete')return !c.hhWrite||!S.batch;if(k==='start')return !c.batch||!!S.batch;return false;}
   var btns=Object.keys(HH).map(function(k){return '<button type="button" class="btn" data-a="hh" data-arg="'+k+'" data-k="hh-'+k+'" aria-pressed="'+(S.hh===k)+'"'+(dis(k)?' disabled':'')+'>'+HH[k].n+'</button>';}).join('');
   var why=!c.hhWrite?'Role '+S.role+' hanya bisa pakai mode Read.':(!S.batch?'Import dan Delete hanya untuk batch aktif.':'Start hanya dipakai saat belum ada batch.');
-  var l=S.hhLast,last=l?'<span class="tag'+(l.lamp==='g'?' tag--ok':' tag--warn')+'">'+(l.lamp==='g'?'Green lamp':'Yellow lamp')+'</span><b>'+l.t+'</b><p>'+esc(l.d)+'</p>'
+  var l=S.hhLast,last=l?'<span class="tag'+(l.lamp==='g'?' tag--ok':' tag--warn')+'">'+(l.lamp==='g'?'Green blink':'Yellow blink')+'</span><b>'+l.t+'</b><p>'+esc(l.d)+'</p>'
     :'<p>Belum ada scan handheld.</p>';
   return '<section class="panel"><div class="panel-h"><span>Handheld mode</span><small>'+HH[S.hh].n+'</small></div>'+
-    '<div class="hh-modes">'+btns+'</div><p class="hh-desc">'+HH[S.hh].d+'</p><p class="hh-desc note">'+why+'</p>'+
+    '<div class="hh-modes">'+btns+'</div>'+(S.hh==='import'?impHTML():'<p class="hh-desc">'+HH[S.hh].d+'</p><p class="hh-desc note">'+why+'</p>')+
     '<div class="hh-last">'+last+'</div></section>';
+}
+/* Import dua langkah (FDS 5.9): inner, lalu outer dalam batas IMPORT_MS */
+function impLeft(){return Math.max(0,Math.ceil((IMPORT_MS-(Date.now()-S.imp.t))/1000));}
+function impHTML(){
+  var m=S.imp;
+  return '<ol class="hh-steps" aria-label="Langkah Import"><li data-s="'+(m?'done':'now')+'"><span>Inner</span><b'+(m?' class="mono"':'')+'>'+(m?esc(m.inner):'Scan kode inner')+'</b></li>'+
+    '<li data-s="'+(m?'now':'wait')+'"><span>Outer</span><b>'+(m?'Scan kode outer':'Menunggu inner')+'</b>'+(m?'<em class="num" id="hhLeft">'+impLeft()+' s</em>':'<small>maks. '+IMPORT_MS/1000+' s</small>')+'</li></ol>';
 }
 function operasiHTML(){
   return '<div class="op"><div class="col cams">'+camHTML('top')+camHTML('side')+'</div>'+
@@ -610,7 +684,7 @@ function mulaiHTML(){
   }else{
     left=seg+'<div></div><div class="scan-wait"><div><b>'+(m.scan?'Work order terbaca':'Scan work order dengan handheld')+'</b>'+
       (m.scan?'Cek isinya di kanan, lalu confirm.':'Arahkan handheld ke barcode atau QR di work order.')+
-      '<p class="note">Format work order belum terkonfirmasi (FDS poin 2).</p></div></div>';
+      '<p class="note">Format work order belum terkonfirmasi (Cek FDS bagian 13. Table Konfirmasi, poin no. 2).</p></div></div>';
     p=m.scan;
     right='<div class="mb-form">'+(p?'<div class="picked">Product<b>'+esc(p.prod.name)+'</b><span class="mono">'+p.prod.id+'</span>, '+p.prod.vol+'</div>'+
       '<dl class="kv"><dt>Batch No.</dt><dd class="mono batch-no">'+esc(p.no)+'</dd><dt>Mfg Date</dt><dd class="num">'+esc(p.date)+'</dd><dt>Line</dt><dd>'+lineName()+'</dd><dt>Operator</dt><dd>'+esc(S.user)+'</dd></dl>'
@@ -634,8 +708,8 @@ function laporanHTML(){
     row('Total scan',c.total,'Good scan + reject quantity')+row('Good scan',c.good)+row('No read',c.noread,'Salah satu kamera gagal baca')+row('Reject quantity',c.reject,'Semua FAIL reason')+
     row('Handheld import',c.hhImport)+row('Handheld delete',c.hhDelete,'Lewat handheld atau layar')+row('Total pair',c.good+c.hhImport-c.hhDelete,'Good scan + import - delete')+row('Bypass count',c.bypass,'Kemasan lewat selama bypass')+
     '</tbody></table></div><div class="actions"><p class="note" role="status">'+esc(S.lpMsg||(x?'':'Role '+S.role+' tidak bisa export report.'))+'</p>'+
-    '<button type="button" class="btn" disabled>Export Excel (belum dirancang)</button>'+
-    '<button type="button" class="btn btn--primary" data-a="csv" data-k="csv"'+(x?'':' disabled')+'>Export CSV</button></div></section>'+
+    '<button type="button" class="btn" data-a="csv" data-k="csv"'+(x?'':' disabled')+'>Export CSV</button>'+
+    '<button type="button" class="btn btn--primary" data-a="xlsx" data-k="xlsx"'+(x?'':' disabled')+'>Export Excel</button></div></section>'+
     '<section class="panel lp-right"><div class="panel-h"><span>Alarm history</span><small>'+ev.length+' event</small></div>'+
     (ev.length?'<ul class="ev-list">'+ev.map(evRow).join('')+'</ul>':'<div class="empty"><div>Tidak ada FAIL atau alarm di batch ini.</div></div>')+'</section></div>';
 }
@@ -684,8 +758,8 @@ function cariHTML(){
 /* Layar Alarm History (FDS bagian 9): FAIL dan alarm batch aktif, dikelompokkan per reason */
 function evDetHTML(e){
   if(!e)return '<div class="empty grow"><div>Pilih satu event untuk lihat detail.</div></div>';
-  if(e.type==='alarm')return '<dl class="kv kv--det"><dt>Time</dt><dd class="num">'+dt(e.t)+'</dd><dt>Type</dt><dd>Device alarm</dd><dt>Event</dt><dd>'+esc(e.text)+'</dd><dt>Operator</dt><dd>'+esc(e.op)+'</dd></dl>'+
-    '<p class="det-guide">Cek kabel dan power device. Setelah tersambung lagi, tekan Reset Alarm di layar Operation.</p><div class="grow"></div>';
+  if(e.type==='alarm')return '<dl class="kv kv--det"><dt>Time</dt><dd class="num">'+dt(e.t)+'</dd><dt>Type</dt><dd>'+ALMGRP[ALM[e.code].grp]+'</dd><dt>Event</dt><dd>'+esc(e.text)+'</dd><dt>Operator</dt><dd>'+esc(e.op)+'</dd></dl>'+
+    '<p class="det-guide">'+almGuide(e.code)+' Tombol Reset Alarm ada di layar Operation.</p><div class="grow"></div>';
   var r=REASONS[e.reason],miss=missTxt(e.reason);
   return '<dl class="kv kv--det"><dt>Time</dt><dd class="num">'+dt(e.t)+'</dd><dt>Reason</dt><dd>'+r.t+'</dd>'+
     '<dt>Inner code</dt><dd class="mono">'+esc(e.inner==null?miss:e.inner)+'</dd><dt>Outer code</dt><dd class="mono">'+esc(e.outer==null?miss:e.outer)+'</dd>'+
@@ -697,14 +771,14 @@ function alarmHTML(){
   if(!S.batch)return '<div class="panel full"><div class="empty"><div><b>Belum ada batch aktif</b><br>Alarm History menampilkan FAIL dan alarm dari batch yang sedang berjalan.<br>Untuk batch yang sudah selesai, buka Batch Report.<br>'+
     '<button type="button" class="btn" data-a="nav" data-arg="laporan" data-k="toReport">Buka Batch Report</button></div></div></div>';
   var all=S.events.filter(function(e){return e.type==='ng'||e.type==='alarm';}),f=S.al.f;
-  function match(e,k){return k==='all'||(k==='dev'?e.type==='alarm':e.reason===k);}
-  function name(k){return k==='all'?'All events':k==='dev'?'Device alarm':REASONS[k].t;}
-  var keys=['all'].concat(Object.keys(REASONS).filter(function(k){return k!=='nobatch';}),['dev']);
+  function match(e,k){return k==='all'||(ALMGRP[k]?e.type==='alarm'&&ALM[e.code].grp===k:e.reason===k);}
+  function name(k){return k==='all'?'All events':ALMGRP[k]||REASONS[k].t;}
+  var keys=['all'].concat(Object.keys(REASONS).filter(function(k){return k!=='nobatch';}),S.lineType==='otomatis'?['dev','plc']:['dev']);
   var sum=keys.map(function(k){
     return '<li><button type="button" class="one" data-a="alF" data-arg="'+k+'" data-k="f-'+k+'" aria-pressed="'+(f===k)+'"><span class="l1">'+name(k)+'</span><b class="num">'+all.filter(function(e){return match(e,k);}).length+'</b></button></li>';}).join('');
   var list=all.filter(function(e){return match(e,f);}),sel=list.filter(function(e){return e.id===S.al.sel;})[0]||null;
   var body=list.length?'<ul class="rows">'+list.map(function(e){var tag=evTag(e);
-      return '<li><button type="button" data-a="alPick" data-arg="'+e.id+'" data-k="e-'+e.id+'" aria-pressed="'+(S.al.sel===e.id)+'"><span class="l1"><span class="mono num">'+hms(e.t)+'</span> '+esc(e.text)+'</span><span class="tag tag--'+tag[1]+'">'+tag[0]+'</span><small class="mono">'+esc(evCodes(e)||'Device')+'</small></button></li>';}).join('')+'</ul>'
+      return '<li><button type="button" data-a="alPick" data-arg="'+e.id+'" data-k="e-'+e.id+'" aria-pressed="'+(S.al.sel===e.id)+'"><span class="l1"><span class="mono num">'+hms(e.t)+'</span> '+esc(e.text)+'</span><span class="tag tag--'+tag[1]+'">'+tag[0]+'</span><small'+(e.type==='alarm'?'':' class="mono"')+'>'+esc(e.type==='alarm'?ALMGRP[ALM[e.code].grp]:evCodes(e))+'</small></button></li>';}).join('')+'</ul>'
     :'<div class="empty grow"><div><b>Tidak ada event</b><br>'+(f==='all'?'Belum ada FAIL atau alarm di batch ini.':'Belum ada event "'+name(f)+'" di batch ini.')+'</div></div>';
   return '<div class="tri"><section class="panel"><div class="panel-h"><span>By reason</span><small>Batch <span class="mono">'+esc(S.batch.no)+'</span></small></div><ul class="rows">'+sum+'</ul></section>'+
     '<section class="panel"><div class="panel-h"><span>Alarm History</span><small>'+list.length+' event, '+name(f)+'</small></div>'+body+'</section>'+
@@ -765,7 +839,7 @@ function aturHTML(){
   var info=st.errMsg?'<p class="err" role="alert">'+esc(st.errMsg)+'</p>'
     :'<p class="note" role="status">'+esc(lock?'Setting terkunci selama batch aktif. Complete batch dulu.':st.msg)+'</p>';
   return '<form class="st" data-form="set" novalidate>'+left+
-    '<section class="panel"><div class="panel-h"><span>Timing parameter</span><small>FDS 5.3, angka awal (Rencana Konsep / Draft)</small></div>'+rows+notes+
+    '<section class="panel"><div class="panel-h"><span>Timing parameter</span><small>FDS 5.3, angka awal (Perlu konfirmasi Jotun)</small></div>'+rows+notes+
     '<div class="grow"></div><div class="actions">'+info+
     '<button type="button" class="btn" data-a="setDef" data-k="setDef"'+dis+'>Load Default</button>'+
     '<button type="button" class="btn" data-a="setDiscard" data-k="setDiscard"'+dis+'>Discard</button>'+
@@ -862,7 +936,7 @@ function startBatch(via){
   setTimeout(function(){
     m.busy=false;
     if(!S.server){
-      m.err='Initial sync gagal karena server disconnected. Boleh tidaknya start batch saat server putus belum ditetapkan (FDS poin 10).';
+      m.err='Initial sync gagal karena server disconnected. Boleh tidaknya start batch saat server putus belum terkonfirmasi (Cek FDS bagian 13. Table Konfirmasi, poin no. 10a).';
       render();focusKey('mbStart');return;
     }
     runSync();
@@ -880,22 +954,97 @@ function endBatch(){
   S.batch=null;S.cnt=null;S.last=null;S.events=[];S.pairs=[];S.hhLast=null;S.lpMsg='';S.modal=null;S.screen='laporan';
   say(ok?'Batch di-complete. Final sync selesai.':'Batch di-complete saat server disconnected. Data menunggu sync.');
 }
+/* Kolom data mengikuti FDS 10.1. CSV dan Excel memakai baris yang sama. */
+var REPCOLS=['No','Product ID','Promo Code','Label Code','Batch','Line','Mfg Date','Time'];
+function repData(){
+  var act=!!S.batch,b=S.batch||S.report;if(!b)return null;
+  return {b:b,act:act,cnt:act?S.cnt:b.cnt,name:'batch-report-'+String(b.no).replace(/[^\w-]/g,'_'),
+    pairs:(act?S.pairs:b.pairs).filter(function(p){return p.active;}),
+    events:(act?S.events:b.events).filter(function(e){return e.type==='ng'||e.type==='alarm';}).reverse()};
+}
 function buildCsv(){
-  var b=S.batch||S.report;if(!b)return null;
-  var rows=(S.batch?S.pairs:b.pairs).filter(function(p){return p.active;});
-  var out=[['No','Product ID','Promo Code','Label Code','Batch','Line','Mfg Date','Time']];
-  rows.forEach(function(p,i){out.push([i+1,b.prod.id,p.inner,p.outer,b.no,p.line,b.date,hms(p.t)]);});
-  return {n:rows.length,name:'batch-report-'+String(b.no).replace(/[^\w-]/g,'_')+'.csv',
+  var d=repData();if(!d)return null;
+  var out=[REPCOLS].concat(d.pairs.map(function(p,i){return [i+1,d.b.prod.id,p.inner,p.outer,d.b.no,p.line,d.b.date,dt(p.t)];}));
+  return {n:d.pairs.length,name:d.name+'.csv',
     text:out.map(function(r){return r.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"';}).join(',');}).join('\r\n')};
+}
+function saveFile(name,parts,type){
+  var a=document.createElement('a'),url=URL.createObjectURL(new Blob(parts,{type:type}));
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(url);},1000);
 }
 function exportCsv(){
   var c=buildCsv();
   if(!c||!c.n){S.lpMsg='Belum ada pair untuk di-export.';return;}
-  var a=document.createElement('a'),url=URL.createObjectURL(new Blob(['﻿'+c.text],{type:'text/csv'}));
-  a.href=url;a.download=c.name;document.body.appendChild(a);a.click();a.remove();
-  setTimeout(function(){URL.revokeObjectURL(url);},1000);
+  saveFile(c.name,['﻿'+c.text],'text/csv');
   audit('batch','Export CSV',c.name+', '+c.n+' baris');
   S.lpMsg='File '+c.name+' dibuat, '+c.n+' baris.';
+}
+/* Berkas .xlsx tanpa pustaka luar: XML lembar kerja dibungkus ZIP tanpa kompresi.
+   Sel: string, angka, {d:Date} tanggal dan jam, {day:'YYYY-MM-DD'} tanggal saja. */
+function xlSerial(y,m,d,h,i,s){return Date.UTC(y,m,d,h,i,s)/86400000+25569;}
+function xlCell(ref,v,head){
+  if(v&&v.d)return '<c r="'+ref+'" s="3"><v>'+xlSerial(v.d.getFullYear(),v.d.getMonth(),v.d.getDate(),v.d.getHours(),v.d.getMinutes(),v.d.getSeconds())+'</v></c>';
+  if(v&&v.day){var q=v.day.split('-');return '<c r="'+ref+'" s="2"><v>'+xlSerial(+q[0],q[1]-1,+q[2],0,0,0)+'</v></c>';}
+  if(typeof v==='number')return '<c r="'+ref+'"><v>'+v+'</v></c>';
+  return '<c r="'+ref+'" t="inlineStr"'+(head?' s="1"':'')+'><is><t xml:space="preserve">'+esc(v)+'</t></is></c>';
+}
+function xlSheet(sh){
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+    (sh.head?'<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>':'')+
+    '<cols>'+sh.w.map(function(w,i){return '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>';}).join('')+'</cols><sheetData>'+
+    sh.rows.map(function(r,i){return '<row r="'+(i+1)+'">'+r.map(function(v,j){return xlCell(String.fromCharCode(65+j)+(i+1),v,sh.head?i===0:j===0);}).join('')+'</row>';}).join('')+
+    '</sheetData></worksheet>';
+}
+var CRCT=(function(){for(var t=[],n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(u){for(var c=0xFFFFFFFF,i=0;i<u.length;i++)c=CRCT[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function zipStore(files){
+  var enc=new TextEncoder(),out=[],dir=[],pos=0,size=0,now=new Date();
+  var tm=now.getHours()<<11|now.getMinutes()<<5|now.getSeconds()>>1,day=(now.getFullYear()-1980)<<9|(now.getMonth()+1)<<5|now.getDate();
+  function rec(f){var v=new DataView(new ArrayBuffer(f.reduce(function(a,x){return a+x[0];},0))),o=0;
+    f.forEach(function(x){if(x[0]===2)v.setUint16(o,x[1],true);else v.setUint32(o,x[1],true);o+=x[0];});return new Uint8Array(v.buffer);}
+  files.forEach(function(f){
+    var n=enc.encode(f[0]),b=enc.encode(f[1]),c=crc32(b),meta=[[2,20],[2,0x0800],[2,0],[2,tm],[2,day],[4,c],[4,b.length],[4,b.length],[2,n.length],[2,0]];
+    out.push(rec([[4,0x04034b50]].concat(meta)),n,b);
+    dir.push(rec([[4,0x02014b50],[2,20]].concat(meta,[[2,0],[2,0],[2,0],[4,0],[4,pos]])),n);
+    pos+=30+n.length+b.length;size+=46+n.length;
+  });
+  return out.concat(dir,[rec([[4,0x06054b50],[2,0],[2,0],[2,files.length],[2,files.length],[4,size],[4,pos],[2,0]])]);
+}
+function buildXlsx(){
+  var d=repData();if(!d)return null;
+  var b=d.b,c=d.cnt,NS='http://schemas.openxmlformats.org/',X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  var st=d.act?'Batch masih berjalan':b.complete?'Selesai, final sync OK':'Selesai, belum lengkap (menunggu sync)';
+  var sheets=[
+    {n:'Pair Data',head:1,w:[6,16,22,46,14,10,13,21],rows:[REPCOLS].concat(d.pairs.map(function(p,i){return [i+1,b.prod.id,p.inner,p.outer,b.no,p.line,{day:b.date},{d:p.t}];}))},
+    {n:'Batch Summary',w:[24,34],rows:[['Batch',b.no],['Product ID',b.prod.id],['Product',b.prod.name],['Mfg Date',{day:b.date}],['Line',lineName()],['Start',{d:b.start}],['End',b.end?{d:b.end}:''],['Status',st],
+      ['Total scan',c.total],['Good scan',c.good],['No read',c.noread],['Reject quantity',c.reject],['Handheld import',c.hhImport],['Handheld delete',c.hhDelete],['Total pair',c.good+c.hhImport-c.hhDelete],['Bypass count',c.bypass]]},
+    {n:'Alarm History',head:1,w:[21,15,30,22,46,18],rows:[['Time','Type','Reason','Promo Code','Label Code','Operator']].concat(d.events.map(function(e){
+      return [{d:e.t},e.type==='alarm'?ALMGRP[ALM[e.code].grp]:'FAIL',e.text,e.inner||'',e.outer||'',e.op];}))}
+  ];
+  var files=[['[Content_Types].xml',X+'<Types xmlns="'+NS+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'+
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+
+      sheets.map(function(s,i){return '<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';}).join('')+'</Types>'],
+    ['_rels/.rels',X+'<Relationships xmlns="'+NS+'package/2006/relationships"><Relationship Id="rId1" Type="'+NS+'officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml',X+'<workbook xmlns="'+NS+'spreadsheetml/2006/main" xmlns:r="'+NS+'officeDocument/2006/relationships"><sheets>'+
+      sheets.map(function(s,i){return '<sheet name="'+s.n+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>';}).join('')+'</sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels',X+'<Relationships xmlns="'+NS+'package/2006/relationships">'+
+      sheets.map(function(s,i){return '<Relationship Id="rId'+(i+1)+'" Type="'+NS+'officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>';}).join('')+
+      '<Relationship Id="rId9" Type="'+NS+'officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml',X+'<styleSheet xmlns="'+NS+'spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd"/><numFmt numFmtId="165" formatCode="yyyy\\-mm\\-dd hh:mm:ss"/></numFmts>'+
+      '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'+
+      '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'+
+      '<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'+
+      '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>']
+  ].concat(sheets.map(function(s,i){return ['xl/worksheets/sheet'+(i+1)+'.xml',xlSheet(s)];}));
+  return {n:d.pairs.length,ev:d.events.length,name:d.name+'.xlsx',parts:zipStore(files)};
+}
+function exportXlsx(){
+  var x=buildXlsx();
+  if(!x||!(x.n+x.ev)){S.lpMsg='Belum ada data untuk di-export.';return;}
+  saveFile(x.name,x.parts,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  audit('batch','Export Excel',x.name+', '+x.n+' pair, '+x.ev+' event');
+  S.lpMsg='File '+x.name+' dibuat: '+x.n+' pair, summary, dan '+x.ev+' event di Alarm History.';
 }
 function doSearch(){
   var r=S.sr,q=r.q.trim();
@@ -938,8 +1087,15 @@ var A={
     setMode(S.plcMode==='bypass'?'inspeksi':'bypass');
   },
   hh:function(arg){S.hh=arg;},
-  reset:function(){S.needReset=false;S.last=null;audit('alarm','Reset alarm','Device sudah tersambung lagi');say('Alarm di-reset.');},
+  reset:function(){
+    var ks=Object.keys(ALM).filter(function(k){return S.pend[k];});
+    if(ks.some(almLive))return false;
+    S.pend={};S.last=null;
+    audit('alarm','Reset alarm',ks.map(function(k){return ALM[k].t;}).join(', '));
+    say(S.lineType==='otomatis'?'Alarm di-reset. Konveyor bisa jalan lagi.':'Alarm di-reset.');
+  },
   csv:function(){exportCsv();},
+  xlsx:function(){exportXlsx();},
   srBy:function(arg){S.sr.by=arg;S.sr.err='';S.focusSel='#sq';},
   srClear:function(){S.sr=newSr(S.sr.by);S.focusSel='#sq';},
   srPick:function(arg){S.sr.sel=+arg;},
@@ -1016,7 +1172,8 @@ document.addEventListener('keydown',function(e){
 /* ---------- Panel simulasi ---------- */
 function cycle(kind){
   if(S.screen==='login'&&!S.batch){say('Login dulu untuk menjalankan simulasi.');return;}
-  if(alarm()&&!bypassOn()){say('Inspeksi ditahan karena ada alarm aktif.');return;}
+  var al=alarm();
+  if(al&&al.hold&&!bypassOn()){say((S.lineType==='otomatis'?'Konveyor berhenti':'Inspeksi ditahan')+' karena alarm: '+al.all+'.');return;}
   if(S.plcMode==='bypass'){
     if(S.batch)S.cnt.bypass++;else S.bypassIdle++;
     S.bypassRun++;
@@ -1025,6 +1182,9 @@ function cycle(kind){
   var now=new Date(),L={type:kind==='ok'?'ok':'ng',reason:kind==='ok'?null:kind,inner:rnd(12),outer:rnd(20),t:now};
   if(!S.batch){L.type='ng';L.reason='nobatch';S.last=L;say('Kemasan masuk tanpa batch aktif: FAIL.');render();return;}
   var act=activePairs(),prev=act[act.length-1],note='';
+  /* Line manual dengan kamera putus: tetap jalan, tiap kemasan FAIL Timeout. Kode dari kamera yang masih tersambung tetap dicatat. */
+  var cut=!S.dev.camTop||!S.dev.camSide;
+  if(cut){kind='cut';L.type='ng';L.reason='timeout';if(!S.dev.camTop)L.inner=null;if(!S.dev.camSide)L.outer=null;note=' '+camOff()+'.';}
   if(kind==='inner_noread')L.inner=null;
   if(kind==='outer_noread')L.outer=null;
   if(kind==='timeout'){L.inner=null;L.outer=null;}
@@ -1036,35 +1196,60 @@ function cycle(kind){
   if(L.type==='ok'){c.good++;mkPair(L.inner,L.outer,now,'Camera');}
   else{c.reject++;if(kind==='inner_noread'||kind==='outer_noread')c.noread++;}
   S.unsent++;S.last=L;
-  addEv({t:now,type:L.type,reason:L.reason,text:L.type==='ok'?'Pair saved':REASONS[kind].t,inner:L.inner,outer:L.outer});
-  say((L.type==='ok'?'Kemasan PASS.':'Kemasan FAIL: '+REASONS[kind].t+'.')+note);
+  addEv({t:now,type:L.type,reason:L.reason,text:L.type==='ok'?'Pair saved':REASONS[L.reason].t,inner:L.inner,outer:L.outer});
+  say((L.type==='ok'?'Kemasan PASS.':'Kemasan FAIL: '+REASONS[L.reason].t+'.')+note);
   render();
+}
+function hhDone(lamp,t,d){S.hhLast={lamp:lamp,t:t,d:d};blink(lamp);}
+/* Import: scan pertama = inner, scan kedua = outer. Kode yang sudah terdaftar langsung ditolak di langkahnya. */
+function hhImport(outcome,now){
+  var bad=outcome!=='ok',p;
+  if(!S.imp){
+    if(!bad){S.imp={inner:rnd(12),t:Date.now()};return 'inner terbaca, scan outer dalam '+IMPORT_MS/1000+' detik';}
+    hhDone('y','Import rejected','Kode inner sudah terdaftar.');
+  }else{
+    var inner=S.imp.inner;S.imp=null;
+    if(!bad){
+      p=mkPair(inner,rnd(20),now,'Handheld');
+      S.cnt.hhImport++;S.unsent++;
+      addEv({t:now,type:'hh',text:'Handheld import',inner:p.inner,outer:p.outer});
+      hhDone('g','Import OK','Inner '+p.inner+', outer '+p.outer+'.');
+      audit('pair','Handheld import',S.hhLast.d,'','Active');
+      return S.hhLast.t;
+    }
+    hhDone('y','Import rejected','Kode outer sudah terdaftar. Ulangi dari kode inner.');
+  }
+  audit('pair','Handheld import rejected',S.hhLast.d);
+  return S.hhLast.t;
+}
+function impTick(){
+  if(!S.imp)return;
+  if(Date.now()-S.imp.t<IMPORT_MS){var el=$('#hhLeft');if(el)el.textContent=impLeft()+' s';return;}
+  var inner=S.imp.inner;S.imp=null;
+  hhDone('y','Import timeout','Kode outer tidak di-scan dalam '+IMPORT_MS/1000+' detik. Ulangi dari kode inner.');
+  audit('pair','Handheld import timeout','Inner '+inner);
+  say('Scan handheld mode Import: '+S.hhLast.t+'.');
+  if(S.screen==='operasi')render();
 }
 function hhScan(outcome){
   if(S.screen==='login'){say('Login dulu untuk menjalankan simulasi.');return;}
-  var m=S.hh,now=new Date(),act=activePairs(),p;
+  var m=S.hh,now=new Date(),act=activePairs(),p,res;
   if(m==='start'){say('Mode Start menunggu work order. Pakai tombol Scan work order.');return;}
   if(m==='baca'){
-    if(outcome==='ok'&&act.length){p=act[act.length-1];S.hhLast={lamp:'g',t:'Registered',d:'Inner '+p.inner+', outer '+p.outer+'.'};}
-    else S.hhLast={lamp:'y',t:'Not registered',d:outcome==='ok'?'Belum ada pair tersimpan di batch ini.':'Kode ini belum punya pair.'};
+    if(outcome==='ok'&&act.length){p=act[act.length-1];hhDone('g','Registered','Inner '+p.inner+', outer '+p.outer+'.');}
+    else hhDone('y','Not registered',outcome==='ok'?'Belum ada pair tersimpan di batch ini.':'Kode ini belum punya pair.');
     audit('pair','Handheld read',S.hhLast.t+'. '+S.hhLast.d);
   }else if(m==='import'){
-    if(outcome==='ok'){
-      p=mkPair(rnd(12),rnd(20),now,'Handheld');
-      S.cnt.hhImport++;S.unsent++;
-      addEv({t:now,type:'hh',text:'Handheld import',inner:p.inner,outer:p.outer});
-      S.hhLast={lamp:'g',t:'Import OK',d:'Inner '+p.inner+', outer '+p.outer+'.'};
-      audit('pair','Handheld import',S.hhLast.d,'','Active');
-    }else{S.hhLast={lamp:'y',t:'Import rejected',d:'Salah satu kode sudah terdaftar.'};audit('pair','Handheld import rejected',S.hhLast.d);}
+    res=hhImport(outcome,now);
   }else{
     if(outcome==='ok'&&act.length){
       p=act[act.length-1];p.active=false;p.delBy=S.user;p.delAt=now;S.cnt.hhDelete++;S.unsent++;
       addEv({t:now,type:'hh',text:'Handheld delete',inner:p.inner,outer:p.outer});
-      S.hhLast={lamp:'g',t:'Delete OK',d:'Inner '+p.inner+', outer '+p.outer+'.'};
+      hhDone('g','Delete OK','Inner '+p.inner+', outer '+p.outer+'.');
       audit('pair','Handheld delete',S.hhLast.d,'Active','Deleted');
-    }else{S.hhLast={lamp:'y',t:'Delete rejected',d:act.length?'Kode tidak terdaftar.':'Belum ada pair untuk di-delete.'};audit('pair','Handheld delete rejected',S.hhLast.d);}
+    }else{hhDone('y','Delete rejected',act.length?'Kode tidak terdaftar.':'Belum ada pair untuk di-delete.');audit('pair','Handheld delete rejected',S.hhLast.d);}
   }
-  say('Scan handheld mode '+HH[m].n+': '+S.hhLast.t+'.');
+  say('Scan handheld mode '+HH[m].n+': '+(res||S.hhLast.t)+'.');
   render();
 }
 function scanWo(){
@@ -1080,11 +1265,28 @@ function scanWo(){
 function setDev(k,on){
   if(S.dev[k]===on)return;
   S.dev[k]=on;
-  if(!on){S.needReset=true;if(S.batch)addEv({t:new Date(),type:'alarm',text:DEVNAME[k]+' disconnected',inner:'',outer:''});}
+  if(!on)raise(k);
   say(DEVNAME[k]+(on?' tersambung lagi.':' disconnected.'));
   render();
 }
+/* Kode alarm dari PLC, hanya line otomatis (FDS 5.7, 6.1) */
+function setAir(low){
+  if(S.air===low)return;
+  S.air=low;if(low)raise('air');
+  say(low?'PLC mengirim alarm: tekanan udara rendah.':'Tekanan udara sudah pulih.');
+  render();
+}
+function rejMiss(){
+  var a=alarm();
+  if(a&&a.hold&&!bypassOn()){say('Konveyor sudah berhenti karena alarm: '+a.all+'.');return;}
+  if(!S.last||S.last.type!=='ng'){say('Jalankan Kemasan FAIL dulu. Alarm ini muncul setelah pusher bekerja.');return;}
+  raise('rej');
+  say('PLC mengirim alarm: kemasan FAIL tidak terdeteksi di jalur reject.');
+  render();
+}
 function syncSim(){
+  var noPlc=S.lineType==='manual'||!S.dev.plc;
+  $('#offAir').checked=S.air;$('#offAir').disabled=noPlc;$('#simRej').disabled=noPlc;
   $('#simLine').value=S.lineType;$('#simRole').value=S.role;$('#simServer').value=S.server?'1':'0';
   $('#offTop').checked=!S.dev.camTop;$('#offSide').checked=!S.dev.camSide;$('#offPlc').checked=!S.dev.plc;
 }
@@ -1113,6 +1315,8 @@ $('#simOther').addEventListener('click',function(){
 $('#offTop').addEventListener('change',function(e){setDev('camTop',!e.target.checked);});
 $('#offSide').addEventListener('change',function(e){setDev('camSide',!e.target.checked);});
 $('#offPlc').addEventListener('change',function(e){setDev('plc',!e.target.checked);});
+$('#offAir').addEventListener('change',function(e){setAir(e.target.checked);});
+$('#simRej').addEventListener('click',rejMiss);
 $('#simOk').addEventListener('click',function(){cycle('ok');});
 $('#simNgGo').addEventListener('click',function(){cycle($('#simNg').value);});
 $('#simLift').addEventListener('click',function(){
@@ -1132,8 +1336,9 @@ window.addEventListener('resize',fit);
 $('#fit').addEventListener('scroll',function(e){e.currentTarget.scrollLeft=0;e.currentTarget.scrollTop=0;});
 $('#sim').addEventListener('toggle',fit);
 setInterval(function(){var c=$('#clock');if(c)c.textContent=hms(new Date());},1000);
+setInterval(impTick,200);
 
-window.__rancangan={state:S,buildCsv:buildCsv};
+window.__rancangan={state:S,buildCsv:buildCsv,buildXlsx:buildXlsx};
 render();fit();
 $('#lu').focus();
 })();
