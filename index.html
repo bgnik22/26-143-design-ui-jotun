@@ -110,8 +110,6 @@ button:disabled{cursor:default}
 .hd{background:var(--ink);color:#fff;display:flex;align-items:center;gap:22px;padding:0 20px;min-width:0}
 .hd-line b{display:block;font-size:38px;font-weight:700;line-height:1;letter-spacing:-.5px;white-space:nowrap}
 .hd-line span{font-size:18px;color:var(--on-ink);white-space:nowrap}
-.hd-mode{font-size:20px;font-weight:700;padding:10px 14px;border:2px solid #8FA0B5;border-radius:4px;white-space:nowrap}
-.hd-mode[data-m="bypass"]{background:var(--lamp-y);border-color:var(--lamp-y);color:var(--ink)}
 .hd-devs{display:flex;gap:18px;margin-left:auto}
 .dev{display:grid;grid-template-columns:18px auto;column-gap:10px;align-items:center;font-size:18px;white-space:nowrap}
 .dev i{width:18px;height:18px;border-radius:2px;background:var(--lamp-g);grid-row:1 / span 2}
@@ -130,14 +128,20 @@ button:disabled{cursor:default}
 .hd .btn{min-height:60px;padding:0 20px;font-size:20px;border-color:#fff;background:transparent;color:#fff}
 .hd .btn:hover:not(:disabled){background:#22304A}
 .hd .btn:disabled{border-color:var(--ink-3);color:var(--on-ink)}
-.hd-modebox{display:flex;align-items:center;gap:10px}
-.hd-byp{line-height:1.15;white-space:nowrap}
-.hd-byp small{display:block;font-size:16px;font-weight:400}
+/* Satu tombol untuk mode. Segitiga menandai bahwa tombol ini membuka pilihan. */
+.hd .hd-mode{width:300px;min-height:64px;padding:0 16px;display:grid;grid-template-columns:1fr auto;column-gap:14px;align-items:center;text-align:left;line-height:1.15;white-space:nowrap}
+.hd-mode small{grid-column:1;font-size:16px;font-weight:400;color:var(--on-ink)}
+.hd-mode b{grid-column:1;font-size:26px;font-weight:700}
+.hd-mode i{grid-column:2;grid-row:1 / span 2;border:9px solid transparent;border-top:12px solid currentColor;border-bottom:0}
+.hd .hd-mode[data-m="handheld"],.hd .hd-mode[data-m="handheld"]:hover:not(:disabled){background:#fff;color:var(--ink)}
+.hd .hd-mode[data-m="bypass"],.hd .hd-mode[data-m="bypass"]:hover:not(:disabled){background:var(--lamp-y);border-color:var(--lamp-y);color:var(--ink)}
+.hd-mode[data-m="handheld"] small,.hd-mode[data-m="bypass"] small{color:var(--ink)}
 
 .main{padding:16px;min-height:0}
 .panel{background:var(--panel);border-radius:4px;min-height:0;overflow:hidden;overflow:clip}
 .panel-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 18px;font-size:20px;font-weight:700;border-bottom:2px solid var(--bg)}
 .panel-h small{font-size:18px;font-weight:400;color:var(--ink-2)}
+.panel-h .tag{margin:-6px 0}
 .empty{display:grid;place-items:center;text-align:center;padding:20px;color:var(--ink-2);font-size:20px}
 .empty b{color:var(--ink);font-size:24px}
 .empty .btn{margin-top:18px}
@@ -146,8 +150,11 @@ button:disabled{cursor:default}
 .tag--ng{background:var(--ng);color:#fff}
 .tag--warn{background:var(--warn);color:var(--ink)}
 
-/* Layar Operation: kamera | hasil | batch dan handheld */
+/* Layar Operation mengikuti mode.
+   Inspection: kamera | hasil | batch dan counter. Handheld: kerja handheld | hasil inspection dan batch. Bypass: hitungan kemasan lewat | batch dan counter. */
 .op{display:grid;grid-template-columns:520px 1fr 440px;gap:16px;height:100%}
+.op--handheld{grid-template-columns:1fr 600px}
+.op--bypass{grid-template-columns:1fr 440px}
 .col{display:grid;gap:16px;min-height:0;min-width:0}
 .cams{grid-template-rows:1fr 1fr}
 .cam{display:grid;grid-template-rows:auto 1fr auto}
@@ -156,7 +163,7 @@ button:disabled{cursor:default}
 .cam-ft{display:flex;align-items:center;gap:14px;padding:10px 18px;min-height:68px}
 .cam-code{font-size:22px;overflow-wrap:anywhere;min-width:0}
 
-.mid{grid-template-rows:340px 216px 1fr}
+.mid{grid-template-rows:1fr 270px}
 .res{display:grid;grid-template-columns:64px 1fr;background:var(--panel);border-radius:4px;overflow:hidden;overflow:clip}
 .lamps{background:var(--ink);display:grid;grid-template-rows:repeat(4,1fr);gap:4px;padding:6px}
 .lamps i{border-radius:2px;background:var(--lamp-off)}
@@ -172,39 +179,53 @@ button:disabled{cursor:default}
 @media (prefers-reduced-motion:reduce){.lamps i[data-blink]{animation:none;background:var(--kedip)}}
 .res-in{padding:14px 28px 18px;display:grid;grid-template-rows:auto 1fr;min-width:0}
 .res-top{display:flex;justify-content:space-between;font-size:20px;font-weight:600}
-.res-body{display:grid;grid-template-columns:auto 1fr;gap:32px;align-items:center;min-width:0}
-.res-word{font-size:160px;font-weight:800;line-height:.9;letter-spacing:-4px}
+.res-body{display:grid;gap:18px;align-content:center;min-width:0}
+.res-word{font-size:240px;font-weight:800;line-height:.86;letter-spacing:-8px;margin-left:-8px}
 .res-det{min-width:0}
-.res-reason{font-size:40px;font-weight:700;line-height:1.1}
-.res-guide{font-size:22px;margin-top:8px}
+.res-reason{font-size:46px;font-weight:700;line-height:1.1}
+.res-guide{font-size:24px;margin-top:8px}
 .res[data-v="ok"] .res-in{background:var(--ok);color:#fff}
 .res[data-v="ng"] .res-in,.res[data-v="alarm"] .res-in{background:var(--ng);color:#fff}
 .res[data-v="bypass"] .res-in{background:var(--warn);color:var(--ink)}
 /* Alarm yang tidak menahan line: panel tetap netral karena lampu merah tidak menyala */
 .res[data-v="note"] .res-word,.res[data-v="note"] .res-reason{color:var(--ng)}
-.res[data-wide="1"] .res-body{grid-template-columns:1fr;gap:6px;align-content:center}
-.res[data-wide="1"] .res-word{font-size:76px;letter-spacing:-1.5px;line-height:1}
-.res-det .btn{margin-top:10px;min-height:64px}
-/* Alarm: ruang untuk petunjuk tiga baris di atas tombol Reset Alarm */
-.res[data-v="alarm"] .res-in,.res[data-v="note"] .res-in{padding-bottom:14px}
-.res[data-v="alarm"] .res-word,.res[data-v="note"] .res-word{line-height:.9}
+.res[data-wide="1"] .res-body{gap:10px}
+.res[data-wide="1"] .res-word{font-size:92px;letter-spacing:-2px;line-height:1;margin-left:0}
+.res-det .btn{margin-top:18px;min-height:72px}
+/* Bypass: yang perlu dilihat hanya bahwa inspection tidak jalan, dan berapa kemasan yang sudah lewat */
+.byp{display:grid;grid-template-columns:1fr auto;gap:18px 48px;align-content:center;min-width:0}
+.byp .res-word{font-size:200px;letter-spacing:-6px}
+.byp-n{text-align:right;align-self:end;font-size:24px;font-weight:600}
+.byp-n b{display:block;font-size:200px;line-height:.86;font-weight:700;letter-spacing:-6px}
+.byp .res-det{grid-column:1 / -1}
+.byp dl{display:flex;gap:48px;margin:22px 0 0;font-size:20px}
+.byp dd{margin:0;font-size:28px;font-weight:700}
+/* Hasil inspection di mode Handheld: ringkas, tetapi warna dan alasannya tetap jelas */
+.op--handheld .res-in{padding:14px 22px}
+.op--handheld .res-body{gap:8px}
+.op--handheld .res-word{font-size:112px;letter-spacing:-3px;margin-left:-3px}
+.op--handheld .res[data-wide="1"] .res-word{font-size:60px;letter-spacing:-1px;margin-left:0}
+.op--handheld .res-reason{font-size:32px}
+.op--handheld .res-guide{font-size:20px;margin-top:4px}
+.op--handheld .res-det .btn{margin-top:12px;min-height:60px}
+.op--handheld .pair{margin-top:10px}
 .pair{margin-top:14px;display:grid;gap:4px;border:5px solid currentColor;border-right:0;border-radius:3px 0 0 3px;padding:8px 0 8px 14px}
 .pair div{display:grid;grid-template-columns:72px 1fr;align-items:baseline}
 .pair span{font-size:18px;font-weight:600}
 .pair b{font-size:22px;font-weight:400;overflow-wrap:anywhere}
 
-.cnt{display:grid;grid-template-rows:1fr auto}
-.cnt-main{display:grid;grid-template-columns:repeat(3,1fr)}
-.cnt-main div{padding:12px 22px 4px;border-right:2px solid var(--bg)}
-.cnt-main div:last-child{border-right:0}
+.cnt{display:grid;grid-template-rows:auto 1fr}
+.cnt-main{display:grid;grid-template-columns:1fr 1fr}
+.cnt-main div{padding:8px 18px 6px;border-bottom:2px solid var(--bg)}
+.cnt-main div:first-child{grid-column:1 / -1;display:flex;justify-content:space-between;align-items:center}
+.cnt-main div:nth-child(2){border-right:2px solid var(--bg)}
 .cnt-main span{font-size:20px;font-weight:600;display:block}
-.cnt-main b{font-size:84px;font-weight:700;line-height:1}
+.cnt-main b{font-size:72px;font-weight:700;line-height:1}
 .cnt-main [data-c="ok"] b{color:var(--ok)}
 .cnt-main [data-c="ng"] b{color:var(--ng)}
-.cnt-sub{display:grid;grid-template-columns:repeat(5,1fr);border-top:2px solid var(--bg)}
-.cnt-sub div{padding:8px 14px;border-right:2px solid var(--bg);font-size:16px;color:var(--ink-2)}
-.cnt-sub div:last-child{border-right:0}
-.cnt-sub b{display:block;font-size:28px;color:var(--ink)}
+.cnt-sub{display:grid;align-content:space-evenly;padding:4px 18px}
+.cnt-sub div{display:flex;justify-content:space-between;align-items:baseline;font-size:20px;line-height:1.2;color:var(--ink-2)}
+.cnt-sub b{font-size:24px;color:var(--ink)}
 
 .ev{display:grid;grid-template-rows:auto 1fr}
 .ev-list{margin:0;padding:0;list-style:none;overflow:hidden}
@@ -219,9 +240,32 @@ button:disabled{cursor:default}
 .batch-no{font-size:32px}
 .pad{padding:0 18px 18px}
 .empty--sm{padding:26px 18px}
-.hh-modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 18px 10px}
-.hh-modes .btn{padding:0 10px}
-.hh-modes .btn[aria-pressed="true"]{background:var(--ink);color:#fff}
+/* Mode Handheld: pilih fungsi, scan, lihat hasilnya. Satu kolom kerja, dibaca dari atas ke bawah. */
+.hh{display:grid;grid-template-rows:auto auto 1fr auto 270px}
+.hh-fn{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:16px 18px}
+.hh-fn .btn{padding:0 10px;min-height:84px;font-size:28px}
+.hh-fn .btn[aria-pressed="true"]{background:var(--ink);color:#fff}
+.hh-work{padding:0 18px;display:grid;align-content:center;gap:14px;min-height:0}
+.hh-work h2{margin:0;font-size:44px;line-height:1.1;letter-spacing:-1px}
+.hh-work p{margin:0;font-size:22px;color:var(--ink-2);max-width:900px}
+.hh-work .hh-steps{margin:0;grid-template-columns:1fr 1fr;gap:12px}
+.hh-work .hh-steps li{grid-template-columns:1fr auto;gap:2px 14px;min-height:112px;padding:12px 20px;font-size:28px;align-content:center}
+.hh-work .hh-steps span{font-size:20px;grid-column:1}
+.hh-work .hh-steps b{grid-column:1}
+.hh-work .hh-steps em,.hh-work .hh-steps small{grid-column:2;grid-row:1 / span 2}
+.hh-work .hh-steps em{font-size:52px}
+.hh .hh-last{margin:0 18px 18px;padding:16px 20px;font-size:22px;min-height:104px;align-content:center}
+.hh .hh-last b{font-size:32px}
+.hh .hh-last .tag{font-size:20px}
+.hh-log{border-top:4px solid var(--bg);display:grid;grid-template-rows:auto 1fr;min-height:0}
+.hhs{grid-template-rows:408px 1fr auto}
+.hhs-b{display:grid;grid-template-rows:auto auto 1fr}
+.hhs-id{padding:10px 18px 12px;font-size:20px;color:var(--ink-2)}
+.hhs-id b{display:block;font-size:32px;line-height:1.15;color:var(--ink)}
+.hhs-n{display:grid;grid-template-columns:1fr 1fr;border-top:2px solid var(--bg)}
+.hhs-n div{padding:6px 18px;border-bottom:2px solid var(--bg);display:grid;align-content:center;font-size:20px;color:var(--ink-2)}
+.hhs-n div:nth-child(odd){border-right:2px solid var(--bg)}
+.hhs-n b{font-size:44px;line-height:1.05;color:var(--ink)}
 .hh-desc{padding:0 18px;font-size:19px;margin:0}
 .hh-steps{list-style:none;margin:0 18px;padding:0;display:grid;gap:6px}
 .hh-steps li{display:grid;grid-template-columns:62px 1fr auto;gap:10px;align-items:center;min-height:42px;padding:0 14px;border:2px solid var(--line);border-radius:4px;background:var(--paper);font-size:20px;color:var(--ink-2)}
@@ -353,17 +397,16 @@ button:disabled{cursor:default}
 .login-form h2{font-size:48px;margin:0 0 20px 18px;letter-spacing:-1px}
 .login-form .btn,.login-form .err,.login-form .note{margin-left:18px;margin-right:18px}
 
-/* Layar terkunci di tengah batch: login menempati tempat handheld, sisanya tetap terlihat (FDS 5.1) */
+/* Layar terkunci di tengah batch: login menempati tempat Event log, sisanya tetap terlihat (FDS 5.1) */
 .lock{border:4px solid var(--ink);display:flex;flex-direction:column}
 .lock .panel-h{background:var(--ink);color:#fff;border-color:var(--ink)}
 .lock .panel-h small{color:var(--on-ink)}
-.lock form{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
-.lock-t{margin:0;padding:10px 18px 6px;font-size:19px;color:var(--ink-2)}
+.lock form{flex:1 1 auto;display:grid;grid-template-columns:1fr 1fr 180px;grid-template-rows:auto auto 1fr;gap:0 16px;padding:12px 18px;min-height:0;align-items:end}
+.lock-t{grid-column:1 / -1;margin:0 0 8px;font-size:19px;color:var(--ink-2)}
 .lock-t b{color:var(--ink)}
-.lock .field{padding-bottom:6px;gap:8px}
-.lock .inp{min-height:56px}
-.lock .err,.lock .btn{margin:0 18px}
-.lock .btn{margin-top:auto;margin-bottom:14px;width:auto}
+.lock .field{padding:0}
+.lock .err{grid-column:1 / -1;grid-row:3;align-self:center}
+.lock .btn{min-height:68px;padding:0}
 
 /* Aplikasi mati: yang tampil di sini keadaan PLC dan tower lamp, bukan layar aplikasi */
 .off{position:absolute;inset:0;display:grid;grid-template-columns:200px 1fr;gap:72px;align-items:center;padding:96px;background:#10151D;color:#fff;font-size:28px;line-height:1.35}
@@ -386,6 +429,19 @@ button:disabled{cursor:default}
 .dlg dt{font-size:20px;color:var(--ink-2)}
 .dlg dd{margin:0;font-size:52px;font-weight:700;line-height:1.05}
 .dlg .actions{border-top:0;padding:18px 0 0}
+/* Popup Select Mode: tiga pilihan sebesar telapak tangan, masing-masing dengan akibatnya */
+.dlg--mode{width:1080px}
+.modes{list-style:none;margin:20px 0 4px;padding:0;display:grid;gap:12px}
+.modes button{width:100%;min-height:132px;display:grid;grid-template-columns:300px 1fr auto;gap:4px 24px;align-items:center;text-align:left;padding:14px 24px;border:2px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink)}
+.modes button:hover:not(:disabled){background:#E6E9ED}
+.modes button[aria-current]{background:var(--ink);color:#fff}
+.modes button[aria-current]:hover{background:#22304A}
+.modes button[data-m="bypass"][aria-current],.modes button[data-m="bypass"][aria-current]:hover{background:var(--warn);color:var(--ink)}
+.modes button:disabled{border-color:#9AA3AF;background:#E6E9ED;color:var(--ink-3)}
+.modes b{font-size:40px;line-height:1.05;letter-spacing:-.5px}
+.modes span{font-size:22px;line-height:1.3}
+.modes small{display:block;font-size:20px;font-weight:700}
+.modes em{font-style:normal;font-size:20px;font-weight:700}
 </style>
 </head>
 <body>
@@ -470,7 +526,7 @@ var REASONS={
   format:{t:'Invalid format',g:'Bukan kode untuk posisi ini. Cek label dan sachet, ganti yang salah.'},
   inner_dup:{t:'Duplicate inner',g:'Kode inner sudah dipakai kemasan lain. Pisahkan kemasan ini dan lapor ke Supervisor.'},
   outer_dup:{t:'Duplicate outer',g:'Kode outer sudah dipakai kemasan lain. Pisahkan kemasan ini dan lapor ke Supervisor.'},
-  registered:{t:'Already registered',g:'Pair ini sudah tersimpan. Kemasan boleh diteruskan.',a:'Pair ini sudah tersimpan. Cek dengan handheld mode Read, lalu taruh lagi di conveyor setelah pusher.'},
+  registered:{t:'Already registered',g:'Pair ini sudah tersimpan. Kemasan boleh diteruskan.',a:'Pair ini sudah tersimpan. Cek dengan handheld Read, lalu taruh lagi di conveyor setelah pusher.'},
   timeout:{t:'Timeout',g:'Hasil kamera tidak masuk tepat waktu. Scan ulang. Kalau berulang, cek status kamera.',a:'Hasil kamera tidak masuk tepat waktu. Rework dengan handheld Import. Kalau berulang, cek status kamera.'},
   nobatch:{t:'No active batch',g:'Start batch dulu, lalu scan ulang kemasan ini.'}
 };
@@ -481,13 +537,21 @@ function reasonTxt(e){
   if(e.late)return 'PLC mengeksekusi FAIL, jadi pair dibatalkan. '+(manual()?'Scan ulang kemasan ini.':'Rework dengan handheld Import.');
   return !manual()&&r.a||r.g;
 }
-/* Mode handheld mengikuti FDS 5.9 */
-var HH={
-  baca:{n:'Read',d:'Scan satu kode untuk cek apakah kode terdaftar dan apa pair-nya.'},
-  import:{n:'Import',d:'Scan kode inner, lalu kode outer dalam 10 detik. Pair disimpan kalau keduanya belum terdaftar.'},
-  'delete':{n:'Delete',d:'Scan salah satu kode milik line ini. Pair-nya di-delete, kedua kode sekaligus.'},
-  start:{n:'Start',d:'Scan work order untuk start batch.'}
+/* Tiga mode yang dipilih operator. PLC hanya mengenal Inspection dan Bypass (FDS 6.1): di mode Handheld yang berganti hanya layarnya,
+   sedangkan PLC tetap di Inspection dan kemasan yang masuk tetap diperiksa. */
+var MODES={
+  inspeksi:{n:'Inspection',d:'Kamera memeriksa tiap kemasan, dan hasilnya PASS atau FAIL.'},
+  handheld:{n:'Handheld',d:'Scan dengan handheld: Read, Import, Delete, atau Start. Inspection tetap berjalan.'},
+  bypass:{n:'Bypass',d:'Kemasan lewat tanpa inspeksi, dan tidak ada pair yang tersimpan.'}
 };
+/* Fungsi handheld mengikuti FDS 5.9 */
+var HH={
+  baca:{n:'Read',h:'Scan satu kode',d:'Layar menampilkan apakah kode terdaftar dan apa pair-nya.'},
+  import:{n:'Import',h:'Scan inner, lalu outer',d:'Pair disimpan kalau keduanya belum terdaftar.'},
+  'delete':{n:'Delete',h:'Scan kode yang mau di-delete',d:'Cukup salah satu kode milik line ini. Pair-nya di-delete, kedua kode sekaligus.'},
+  start:{n:'Start',h:'Scan work order',d:'Isi work order ditampilkan dulu, lalu batch dimulai setelah confirm.'}
+};
+var HHOFF_MS=6000; /* lama pesan "scan diabaikan" di mode selain Handheld */
 var IMPORT_MS=10000; /* batas scan outer setelah inner, FDS 5.9 */
 var BLINK_MS=3000;   /* lama kedip lampu, belum ditetapkan di FDS */
 var DEVNAME={camTop:'Top Camera',camSide:'Side Camera',plc:'PLC'};
@@ -527,11 +591,12 @@ function newSr(by){return {by:by||'code',q:'',err:'',res:null,busy:false,sel:nul
    read: kemasan yang sedang dibaca di line manual. onTable: kemasan masih di meja. red: waktu lampu merah boleh mati (T_tanda).
    plcCnt: kemasan bypass yang dihitung PLC selagi aplikasi mati atau PLC putus. late: hasil PASS yang belum dilaporkan PLC.
    mute: buzzer mode Fail-safe sudah dimatikan dari panel. rel: alarm baru di-reset, conveyor belum dijalankan.
-   done: batch yang sudah selesai, terbaru di depan. rep: batch yang dipilih di Batch Report. rw: batch selesai yang sedang menerima handheld import. */
+   done: batch yang sudah selesai, terbaru di depan. rep: batch yang dipilih di Batch Report. rw: batch selesai yang sedang menerima handheld import.
+   view: layar kerja yang dipilih, Inspection atau Handheld. hhOff: waktu scan handheld yang diabaikan karena mode-nya bukan Handheld. */
 var S={screen:'login',locked:false,app:true,appAt:null,plcCnt:0,read:null,late:null,onTable:false,red:0,mute:false,rel:false,user:'',role:'Operator',lineType:'otomatis',lineNo:6,server:true,plcMode:'inspeksi',
   dev:{camTop:true,camSide:true,plc:true},air:false,pend:{},blink:null,imp:null,
   batch:null,last:null,events:[],pairs:[],cnt:null,unsent:0,syncAt:null,
-  hh:'baca',hhLast:null,mb:newMb(),loginErr:'',done:[],rep:null,rw:null,modal:null,modalReturn:null,lpMsg:'',bypassIdle:0,bypassRun:0,bypassAt:null,bypassBy:'',
+  view:'inspeksi',hhOff:0,hh:'baca',hhLast:null,mb:newMb(),loginErr:'',done:[],rep:null,rw:null,modal:null,modalReturn:null,lpMsg:'',bypassRun:0,bypassAt:null,bypassBy:'',
   seq:0,db:[],audit:[],sr:newSr(),al:{f:'all',sel:null},au:{f:'all'},set:null,focusSel:null,
   cfg:{ipTop:'192.168.10.11',ipSide:'192.168.10.12',ipPlc:'192.168.10.20',server:'192.168.20.5',tDiam:500,tBaca:500,tTunggu:750,tHasil:1000,tTanda:2000,tHb:2000}};
 
@@ -544,9 +609,19 @@ function can(){
 /* Bypass (FDS 5.6, 5.7): diaktifkan dari layar, lalu aplikasi mengirim mode ke PLC. Tidak ada selector di panel.
    Bypass yang sudah aktif tetap berlaku di PLC walaupun aplikasi mati atau sambungannya putus. */
 function bypassOn(){return S.plcMode==='bypass';}
-function bypassWhy(){return S.locked?'Login dulu':!can().bypass?'Supervisor, Administrator':(!S.dev.plc?'PLC disconnected':'');}
-function bypassCnt(){return S.batch?S.cnt.bypass:S.bypassIdle;}
-function addBypass(n){if(S.batch)S.cnt.bypass+=n;else S.bypassIdle+=n;S.bypassRun+=n;}
+function bypassWhy(){
+  if(S.locked)return 'Login dulu untuk mengganti mode.';
+  if(!can().bypass)return 'Bypass hanya bisa '+(bypassOn()?'dimatikan':'diaktifkan')+' Supervisor atau Administrator.';
+  return S.dev.plc?'':'PLC disconnected. Bypass baru bisa '+(bypassOn()?'dimatikan':'diaktifkan')+' setelah tersambung lagi.';
+}
+function addBypass(n){if(S.batch)S.cnt.bypass+=n;S.bypassRun+=n;}
+function curMode(){return bypassOn()?'bypass':S.view;}
+/* Alasan sebuah mode tidak bisa dipilih. Yang dibatasi hanya masuk ke bypass dan keluar dari bypass. */
+function modeWhy(k){return k!==curMode()&&(k==='bypass'||bypassOn())?bypassWhy():'';}
+function setView(k){
+  S.view=k;S.imp=null;S.hhLast=null;S.hhOff=0;S.screen='operasi';
+  say(k==='handheld'?'Mode Handheld. Kemasan yang masuk tetap diperiksa kamera.':'Mode Inspection.');
+}
 /* Hitungan yang tersimpan di PLC masuk setelah aplikasi dan PLC tersambung lagi */
 function takePlc(){var n=S.plcCnt;S.plcCnt=0;addBypass(n);return n;}
 
@@ -563,7 +638,7 @@ function setMode(m){
   finishRead();settleLate();clearRes();
   S.plcMode=m;
   if(m==='bypass'){
-    S.bypassRun=0;S.bypassAt=new Date();S.bypassBy=S.user;
+    S.blink=null;S.bypassRun=0;S.bypassAt=new Date();S.bypassBy=S.user;
     audit('alarm','Bypass ON',S.batch?'Batch '+S.batch.no+' aktif':'Tidak ada batch aktif','Inspection','Bypass');
     say('Bypass aktif. Kemasan lewat tanpa inspeksi.');
   }else{
@@ -641,22 +716,22 @@ function blink(c){
 }
 function normalize(){
   var c=can();
+  if(S.locked||S.screen==='login'||bypassOn())S.view='inspeksi';
   if(S.lineType==='manual'){S.air=false;delete S.pend.air;delete S.pend.rej;delete S.pend.miss;}
   if((S.hh==='import'||S.hh==='delete')&&(!S.batch||!c.hhWrite))S.hh='baca';
   if(S.hh==='start'&&(S.batch||!c.batch))S.hh='baca';
   if(S.rw&&(S.screen!=='laporan'||S.locked||!c.impDone||repB()!==S.rw)){S.rw=null;S.imp=null;S.hhLast=null;}
-  if((S.hh!=='import'&&!S.rw)||S.screen==='login'||S.locked)S.imp=null;
+  if(!S.rw&&(S.hh!=='import'||S.view!=='handheld'))S.imp=null;
 }
 
 /* ---------- Tampilan ---------- */
 function headerHTML(){
   function d(k,name,on){return '<div class="dev" data-k="'+k+'" data-s="'+(on?'on':'off')+'"><i></i><b>'+name+'</b><span>'+(on?'Connected':'Disconnected')+'</span></div>';}
-  var mode=bypassOn()?'Mode: Bypass':(!S.dev.plc?'Mode: Unknown':'Mode: Inspection');
-  var why=bypassWhy();
+  var m=curMode();
   return '<header class="hd">'+
     '<div class="hd-line"><b>'+lineName()+'</b><span>Line '+S.lineType+'</span></div>'+
-    '<div class="hd-modebox"><div class="hd-mode" data-m="'+(S.dev.plc||bypassOn()?S.plcMode:'x')+'">'+mode+'</div>'+
-    '<button type="button" class="btn hd-byp" data-a="bypassAsk" data-k="bypass"'+(why?' disabled':'')+'>'+(S.plcMode==='bypass'?'Back to Inspection':'Activate Bypass')+(why?'<small>'+why+'</small>':'')+'</button></div>'+
+    '<button type="button" class="btn hd-mode" data-a="modeOpen" data-k="mode" data-m="'+m+'" aria-haspopup="dialog"'+(S.locked?' disabled':'')+'>'+
+    '<small>'+(S.locked?'Mode, login dulu':'Mode')+'</small><b>'+(m==='inspeksi'&&!S.dev.plc?'Unknown':MODES[m].n)+'</b><i></i></button>'+
     '<div class="hd-devs">'+d('camTop','Top Camera',S.dev.camTop)+d('camSide','Side Camera',S.dev.camSide)+d('plc','PLC',S.dev.plc)+d('server','Server',S.server)+'</div>'+
     '<div class="hd-sync" data-p="'+(S.unsent>0?1:0)+'"><span>'+(S.syncAt?'Last sync '+hms(S.syncAt):'Belum pernah sync')+'</span><b class="num">'+S.unsent+' pending</b></div>'+
     '<div class="hd-user"><b>'+(S.locked?'Not logged in':esc(S.user))+'</b><span>'+(S.locked?'Last user: '+esc(S.user):S.role)+'</span></div>'+
@@ -686,7 +761,6 @@ function camHTML(which){
   var top=which==='top',name=top?'Top Camera':'Side Camera',on=top?S.dev.camTop:S.dev.camSide;
   var img,tag,code='',L=S.last;
   if(!on){img=[name+' disconnected','Cek kabel dan power kamera.'];tag=['Disconnected','ng'];}
-  else if(bypassOn()){img=['Tidak di-trigger saat bypass','Kamera menunggu mode Inspection.'];tag=['Bypass','warn'];}
   else if(S.read){img=['Kamera sedang membaca','Hasil keluar begitu kode terbaca, paling lama '+String(S.cfg.tBaca/1000).replace('.',',')+' s.'];tag=['Reading',''];}
   else if(!L){img=['Image '+name.toLowerCase(),'Placeholder: image dari Cognex DataMan SDK.'];tag=['Waiting trigger',''];}
   else{
@@ -707,9 +781,9 @@ function ngTail(reason){
 function resultVM(){
   var a=alarm(),L=S.last;
   if(a&&a.hold&&!bypassOn())return {v:'alarm',wide:1,label:'Alarm',word:'Alarm',reason:a.t,guide:a.g,lamps:{r:1},reset:a.reset,rst:1};
-  if(bypassOn())return {v:'bypass',wide:1,label:'Mode, diaktifkan oleh '+esc(S.bypassBy),word:'Bypass',reason:'Kemasan lewat tanpa inspeksi',
-    guide:'Kemasan lewat selama bypass: '+bypassCnt()+'. '+(S.dev.plc?'Kamera tidak di-trigger.'+(a?' Alarm aktif: '+a.all+'.':'')
-      :'PLC disconnected, tetapi bypass tetap aktif. PLC tetap menghitung, dan jumlahnya masuk setelah tersambung lagi.'),time:S.bypassAt,lamps:{y:1}};
+  if(bypassOn())return {v:'bypass',label:'Mode',word:'Bypass',reason:'Kemasan lewat tanpa inspeksi',
+    guide:S.dev.plc?'Kamera tidak di-trigger, dan tidak ada pair yang tersimpan.'+(a?' Alarm aktif: '+a.all+'.':'')
+      :'PLC disconnected, tetapi bypass tetap aktif. PLC tetap menghitung, dan jumlahnya masuk setelah tersambung lagi.',lamps:{y:1}};
   if(S.read)return {v:'idle',wide:1,label:'Status',word:'Reading',reason:'Kemasan baru sedang dibaca',guide:(S.read.up?'Kemasan sudah diangkat sebelum hasilnya keluar. ':'')+redTxt(),lamps:{r:redOn()}};
   if(L&&L.type==='ok')return {v:'ok',label:'Last result',word:'PASS',reason:'Pair saved',guide:(S.late===L?'Menunggu laporan hasil dari PLC. ':'')+redTxt(),pair:L,time:L.t,lamps:{g:S.late!==L,r:redOn()}};
   if(L&&L.type==='ng'){
@@ -726,15 +800,28 @@ function pairHTML(L){
   var miss=missTxt(L.reason);
   return '<div class="pair"><div><span>Inner</span><b class="mono">'+esc(L.inner==null?miss:L.inner)+'</b></div><div><span>Outer</span><b class="mono">'+esc(L.outer==null?miss:L.outer)+'</b></div></div>';
 }
-function resHTML(){
-  var v=resultVM();
+function lampsHTML(on){
   function lamp(c,on,name){
     var bl=S.blink&&S.blink.c===c?Date.now()-S.blink.t:-1,go=bl>=0&&bl<BLINK_MS;
     return '<i data-c="'+c+'" data-on="'+(on?1:0)+'"'+(go?' data-blink="1" style="animation-delay:-'+bl+'ms"':'')+' role="img" aria-label="'+name+' lamp: '+(go?'blinking':on?'ON':'OFF')+'"></i>';
   }
-  return '<section class="res" data-v="'+v.v+'" data-wide="'+(v.wide?1:0)+'" aria-live="polite">'+
-    '<div class="lamps">'+lamp('r',v.lamps.r,'Red')+lamp('y',v.lamps.y,'Yellow')+lamp('g',v.lamps.g,'Green')+lamp('b',S.server,'Blue')+'</div>'+
-    '<div class="res-in"><div class="res-top"><span>'+v.label+'</span><span class="num">'+(v.time?hms(v.time):'')+'</span></div>'+
+  return '<div class="lamps">'+lamp('r',on.r,'Red')+lamp('y',on.y,'Yellow')+lamp('g',on.g,'Green')+lamp('b',S.server,'Blue')+'</div>';
+}
+/* Layar kerja mode Bypass: tidak ada gambar kamera, karena kamera tidak di-trigger */
+function bypassHTML(){
+  var v=resultVM(),why=bypassWhy();
+  return '<section class="res" data-v="bypass" aria-live="polite">'+lampsHTML(v.lamps)+
+    '<div class="res-in"><div class="res-top"><span>'+v.label+'</span></div>'+
+    '<div class="byp"><div class="res-word">'+v.word+'</div><div class="byp-n"><b class="num">'+S.bypassRun+'</b>kemasan lewat selama bypass ini</div>'+
+    '<div class="res-det"><div class="res-reason">'+v.reason+'</div><div class="res-guide">'+v.guide+'</div>'+
+    '<dl><div><dt>Activated by</dt><dd>'+esc(S.bypassBy)+'</dd></div><div><dt>Since</dt><dd class="num">'+dt(S.bypassAt)+'</dd></div></dl>'+
+    (why?'<div class="res-guide">'+why+'</div>':'<button type="button" class="btn" data-a="modePick" data-arg="inspeksi" data-k="toInsp">Back to Inspection</button>')+
+    '</div></div></div></section>';
+}
+function resHTML(){
+  var v=resultVM(),label=S.view==='handheld'?'Inspection, '+v.label.toLowerCase():v.label;
+  return '<section class="res" data-v="'+v.v+'" data-wide="'+(v.wide?1:0)+'" aria-live="polite">'+lampsHTML(v.lamps)+
+    '<div class="res-in"><div class="res-top"><span>'+label+'</span><span class="num">'+(v.time?hms(v.time):'')+'</span></div>'+
     '<div class="res-body"><div class="res-word">'+v.word+'</div><div class="res-det"><div class="res-reason">'+v.reason+'</div>'+
     (v.guide?'<div class="res-guide">'+v.guide+(v.reset&&S.locked?' Login dulu, atau tekan tombol reset di panel.':'')+'</div>':'')+(v.pair?pairHTML(v.pair):'')+
     (v.rst?'<button type="button" class="btn" data-a="reset" data-k="reset"'+(v.reset&&!S.locked?'':' disabled')+'>Reset Alarm</button>':'')+
@@ -762,7 +849,8 @@ function evHTML(){
   var body=!S.batch?'<div class="empty"><div>Event muncul di sini setelah batch dimulai.</div></div>'
     :!S.events.length?'<div class="empty"><div>Belum ada event di batch ini.</div></div>'
     :'<ul class="ev-list">'+S.events.slice(0,5).map(evRow).join('')+'</ul>';
-  return '<section class="panel ev"><div class="panel-h"><span>Event log</span><small>'+(S.batch&&S.events.length?S.events.length+' event di batch ini':'')+'</small></div>'+body+'</section>';
+  return '<section class="panel ev"><div class="panel-h"><span>Event log</span>'+(S.hhOff?'<span class="tag tag--warn" role="status">Scan handheld diabaikan. Pilih mode Handheld dulu.</span>'
+    :'<small>'+(S.batch&&S.events.length?S.events.length+' event di batch ini':'')+'</small>')+'</div>'+body+'</section>';
 }
 function batchHTML(){
   var c=can(),b=S.batch;
@@ -793,12 +881,25 @@ function hhHTML(){
   var c=can();
   function dis(k){if(k==='import'||k==='delete')return !c.hhWrite||!S.batch;if(k==='start')return !c.batch||!!S.batch;return false;}
   var btns=Object.keys(HH).map(function(k){return '<button type="button" class="btn" data-a="hh" data-arg="'+k+'" data-k="hh-'+k+'" aria-pressed="'+(S.hh===k)+'"'+(dis(k)?' disabled':'')+'>'+HH[k].n+'</button>';}).join('');
-  var why=!c.hhWrite?'Role '+S.role+' hanya bisa pakai mode Read.':(!S.batch?'Import dan Delete hanya untuk batch aktif.'+(c.impDone?' Import ke batch yang sudah selesai ada di Batch Report.':''):'Start hanya dipakai saat belum ada batch.');
+  var why=!c.hhWrite?'Role '+S.role+' hanya bisa pakai Read.':(!S.batch?'Import dan Delete hanya untuk batch aktif.'+(c.impDone?' Import ke batch yang sudah selesai ada di Batch Report.':''):'Start hanya dipakai saat belum ada batch.');
   var l=S.hhLast,last=l?'<span class="tag'+(l.lamp==='g'?' tag--ok':' tag--warn')+'">'+(l.lamp==='g'?'Green blink':'Yellow blink')+'</span><b>'+l.t+'</b><p>'+esc(l.d)+'</p>'
     :'<p>Belum ada scan handheld.</p>';
-  return '<section class="panel"><div class="panel-h"><span>Handheld mode</span><small>'+HH[S.hh].n+'</small></div>'+
-    '<div class="hh-modes">'+btns+'</div>'+(S.hh==='import'?impHTML():'<p class="hh-desc">'+HH[S.hh].d+'</p><p class="hh-desc note">'+why+'</p>')+
-    '<div class="hh-last">'+last+'</div></section>';
+  var log=S.events.filter(function(e){return e.type==='hh';});
+  return '<section class="panel hh"><div class="panel-h"><span>Handheld</span><small>'+why+'</small></div>'+
+    '<div class="hh-fn" role="group" aria-label="Handheld function">'+btns+'</div>'+
+    '<div class="hh-work"><h2>'+HH[S.hh].h+'</h2><p>'+HH[S.hh].d+'</p>'+(S.hh==='import'?impHTML():'')+'</div>'+
+    '<div class="hh-last" role="status">'+last+'</div>'+
+    '<div class="hh-log"><div class="panel-h"><span>Handheld log</span><small>'+(log.length?log.length+' import dan delete di batch ini':'')+'</small></div>'+
+    (log.length?'<ul class="ev-list">'+log.slice(0,5).map(evRow).join('')+'</ul>':'<div class="empty"><div>'+(S.batch?'Belum ada import atau delete di batch ini.':'Import dan delete muncul di sini setelah batch dimulai.')+'</div></div>')+'</div></section>';
+}
+/* Batch di mode Handheld: ke batch mana pair masuk, dan berapa FAIL dibanding yang sudah di-import */
+function hhBatchHTML(){
+  var b=S.batch,c=S.cnt;
+  if(!b)return '<section class="panel"><div class="panel-h"><span>Batch</span></div><div class="empty empty--sm"><div><b>Belum ada batch aktif</b><br>Pakai Start untuk scan work order, atau kembali ke Inspection lalu Start Batch.</div></div></section>';
+  return '<section class="panel hhs-b"><div class="panel-h"><span>Active batch</span><small>start '+hms(b.start)+'</small></div>'+
+    '<div class="hhs-id"><b>'+esc(b.prod.name)+'</b>Batch No. <span class="mono">'+esc(b.no)+'</span></div>'+
+    '<div class="hhs-n"><div>FAIL<b class="num">'+c.reject+'</b></div><div>Handheld import<b class="num">'+c.hhImport+'</b></div>'+
+    '<div>Deleted pair<b class="num">'+c.hhDelete+'</b></div><div>Total pair<b class="num">'+(c.good+c.hhImport-c.hhDelete)+'</b></div></div></section>';
 }
 /* Import dua langkah (FDS 5.9): inner, lalu outer dalam batas IMPORT_MS */
 function impLeft(){return Math.max(0,Math.ceil((IMPORT_MS-(Date.now()-S.imp.t))/1000));}
@@ -808,9 +909,11 @@ function impHTML(){
     '<li data-s="'+(m?'now':'wait')+'"><span>Outer</span><b>'+(m?'Scan kode outer':'Menunggu inner')+'</b>'+(m?'<em class="num" id="hhLeft">'+impLeft()+' s</em>':'<small>maks. '+IMPORT_MS/1000+' s</small>')+'</li></ol>';
 }
 function operasiHTML(){
-  return '<div class="op"><div class="col cams">'+camHTML('top')+camHTML('side')+'</div>'+
-    '<div class="col mid">'+resHTML()+cntHTML()+evHTML()+'</div>'+
-    '<div class="col side">'+batchHTML()+(S.locked?lockHTML():hhHTML())+'</div></div>';
+  var m=curMode(),side='<div class="col side">'+batchHTML()+cntHTML()+'</div></div>',low=S.locked?lockHTML():evHTML();
+  if(m==='handheld')return '<div class="op op--handheld">'+hhHTML()+
+    '<div class="col hhs">'+resHTML()+hhBatchHTML()+'<button type="button" class="btn btn--block" data-a="modePick" data-arg="inspeksi" data-k="toInsp">Back to Inspection</button></div></div>';
+  if(m==='bypass')return '<div class="op op--bypass"><div class="col mid">'+bypassHTML()+low+'</div>'+side;
+  return '<div class="op"><div class="col cams">'+camHTML('top')+camHTML('side')+'</div><div class="col mid">'+resHTML()+low+'</div>'+side;
 }
 function plistHTML(){
   var q=S.mb.q.trim().toLowerCase();
@@ -856,7 +959,7 @@ function repListHTML(cur){
 /* Kemasan FAIL yang tertinggal sesudah Complete Batch: import ke batch selesai yang dipilih, hanya Supervisor dan Administrator (FDS 5.8, 5.9) */
 function repImpHTML(b){
   var on=S.rw===b,l=S.hhLast,body;
-  if(b===S.batch)body='<p class="hh-desc">Untuk batch aktif, pakai handheld mode Import di layar Operation.</p>';
+  if(b===S.batch)body='<p class="hh-desc">Untuk batch aktif, pakai Import di mode Handheld.</p>';
   else if(!can().impDone)body='<p class="hh-desc">Batch ini sudah selesai. Import kemasan yang tertinggal hanya bisa dilakukan Supervisor atau Administrator.</p>';
   else if(!on)body='<p class="hh-desc">Untuk kemasan FAIL yang tertinggal sesudah Complete Batch. Pair masuk ke batch ini, dan summary-nya ikut berubah.</p>'+
     '<div class="pad"><button type="button" class="btn btn--block" data-a="rwOn" data-k="rwOn">Import to This Batch</button></div>';
@@ -1071,6 +1174,11 @@ function offHTML(){
 }
 function modalHTML(){
   var m=S.modal;if(!m)return '';
+  if(m.pick)return '<div class="ov"><div class="dlg dlg--mode" role="dialog" aria-modal="true" aria-labelledby="dlgT"><h2 id="dlgT">Select Mode</h2><ul class="modes">'+
+    Object.keys(MODES).map(function(k){
+      var cur=k===curMode(),why=modeWhy(k);
+      return '<li><button type="button" data-a="modePick" data-arg="'+k+'" data-k="m-'+k+'" data-m="'+k+'"'+(cur?' aria-current="true"':'')+(why?' disabled':'')+'><b>'+MODES[k].n+'</b><span>'+MODES[k].d+(why?'<small>'+why+'</small>':'')+'</span>'+(cur?'<em>Active</em>':'')+'</button></li>';
+    }).join('')+'</ul><div class="actions"><button type="button" class="btn" data-a="modalClose" data-k="dlg-cancel">Cancel</button></div></div></div>';
   function ps(a){return (a||[]).map(function(t){return '<p>'+esc(t)+'</p>';}).join('');}
   /* kv dihitung tiap kali digambar, karena kemasan tetap masuk selagi dialog terbuka */
   return '<div class="ov"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><h2 id="dlgT">'+esc(m.title)+'</h2>'+ps(m.body)+
@@ -1144,7 +1252,7 @@ function startBatch(via){
     S.batch={prod:m.prod,no:m.no.trim(),date:m.date,start:new Date(),op:S.user};
     S.cnt=newCnt();S.events=[];S.pairs=[];clearRes();S.rep=null;S.hhLast=null;S.lpMsg='';S.mb=newMb();S.al={f:'all',sel:null};
     audit('batch','Start batch','Batch '+S.batch.no+', '+S.batch.prod.id+', Mfg Date '+S.batch.date+', '+via,'No batch','Batch '+S.batch.no);
-    S.screen='operasi';render();focusKey('endAsk');
+    S.view='inspeksi';S.screen='operasi';render();focusKey('endAsk');
     say('Batch dimulai. Initial sync selesai.');
   },900);
 }
@@ -1303,7 +1411,7 @@ var A={
   mbCancel:function(){S.screen='operasi';S.mb=newMb();},
   mbConfirmScan:function(){var s=S.mb.scan;if(s){S.mb.prod=s.prod;S.mb.no=s.no;S.mb.date=s.date;}startBatch('scan work order');return false;},
   repPick:function(arg){S.rep=S.done.filter(function(b){return b.id===+arg;})[0]||null;S.lpMsg='';},
-  rwOn:function(){var b=repB();if(!can().impDone||!b||b===S.batch)return false;S.rw=b;S.imp=null;S.hhLast=null;S.focusSel='[data-k="rwOff"]';say('Handheld mode Import untuk Batch '+b.no+' yang sudah selesai. Pakai tombol Scan kode.');},
+  rwOn:function(){var b=repB();if(!can().impDone||!b||b===S.batch)return false;S.rw=b;S.imp=null;S.hhLast=null;S.focusSel='[data-k="rwOff"]';say('Handheld Import untuk Batch '+b.no+' yang sudah selesai. Pakai tombol Scan kode.');},
   rwOff:function(){S.rw=null;S.imp=null;S.hhLast=null;S.focusSel='[data-k="rwOn"]';say('Import ke batch yang sudah selesai dihentikan.');},
   endAsk:function(){openModal({title:'Complete batch '+S.batch.no+'?',
     body:['Pastikan tidak ada kemasan FAIL yang belum di-rework'+(manual()?'.':', dan jalur reject sudah kosong.')],
@@ -1311,15 +1419,21 @@ var A={
     more:['Sesudah batch selesai, kemasan yang tertinggal hanya bisa didaftarkan Supervisor atau Administrator.','Final sync dijalankan, lalu summary batch ditampilkan.'].concat(S.server?[]:['Server sedang disconnected. Batch tetap bisa di-complete, dan report di server ditandai belum lengkap sampai sync selesai.']),ok:'Complete Batch',act:'endGo'},'endAsk');},
   endGo:function(){endBatch();},
   modalClose:function(){S.modal=null;},
-  bypassAsk:function(){
-    if(bypassWhy())return false;
-    if(S.plcMode==='bypass')openModal({title:'Kembali ke mode Inspection?',body:['Kamera di-trigger lagi untuk tiap kemasan.','Kemasan lewat selama bypass ini: '+S.bypassRun+'.','Aksi ini dicatat di Audit Trail.'],ok:'Back to Inspection',act:'bypassGo'},'bypass');
-    else openModal({title:'Activate bypass di '+lineName()+'?',body:['Kamera tidak di-trigger. Kemasan lewat tanpa inspeksi, dan tidak ada pair yang tersimpan.','Selama bypass, yang dicatat hanya jumlah kemasan lewat, waktu, dan user.','Aksi ini dicatat di Audit Trail.'],ok:'Activate Bypass',act:'bypassGo'},'bypass');
+  modeOpen:function(){if(S.locked)return false;openModal({pick:true},'mode');},
+  /* Pindah antara Inspection dan Handheld langsung jadi. Masuk ke bypass dan keluar dari bypass perlu confirm, karena mode PLC ikut berubah. */
+  modePick:function(k){
+    if(modeWhy(k))return false;
+    var n=MODES[k].n;
+    if(k===curMode()){S.modal=null;S.screen='operasi';return;}
+    if(k==='bypass')openModal({title:'Activate bypass di '+lineName()+'?',body:['Kamera tidak di-trigger. Kemasan lewat tanpa inspeksi, dan tidak ada pair yang tersimpan.','Selama bypass, yang dicatat hanya jumlah kemasan lewat, waktu, dan user.','Aksi ini dicatat di Audit Trail.'],ok:'Activate Bypass',act:'bypassGo',to:k},'mode');
+    else if(bypassOn())openModal({title:'Matikan bypass dan pindah ke mode '+n+'?',body:['Kamera di-trigger lagi untuk tiap kemasan.','Kemasan lewat selama bypass ini: '+S.bypassRun+'.','Aksi ini dicatat di Audit Trail.'],ok:'Switch to '+n,act:'bypassGo',to:k},'mode');
+    else{S.modal=null;setView(k);}
   },
   bypassGo:function(){
-    var why=bypassWhy();S.modal=null;
-    if(why){say('Mode tidak berubah: '+why+'.');return;}
-    setMode(S.plcMode==='bypass'?'inspeksi':'bypass');
+    var to=S.modal.to,why=bypassWhy();S.modal=null;
+    if(why){say('Mode tidak berubah. '+why);return;}
+    setView(to==='bypass'?'inspeksi':to);
+    setMode(to==='bypass'?'bypass':'inspeksi');
   },
   hh:function(arg){S.hh=arg;},
   reset:function(){return S.locked?false:doReset('');},
@@ -1394,7 +1508,7 @@ document.addEventListener('keydown',function(e){
   if(!S.modal)return;
   if(e.key==='Escape'){var ret=S.modalReturn;S.modal=null;render();focusKey(ret);return;}
   if(e.key==='Tab'){
-    var b=[].slice.call(document.querySelectorAll('.dlg button')),i=b.indexOf(document.activeElement);
+    var b=[].slice.call(document.querySelectorAll('.dlg button:not(:disabled)')),i=b.indexOf(document.activeElement);
     e.preventDefault();b[(i+(e.shiftKey?b.length-1:1))%b.length].focus();
   }
 });
@@ -1487,6 +1601,10 @@ function lift(){
   else{S.last=null;say('Kemasan diangkat. Lampu merah mati.');}
   render();
 }
+function hhOffTick(){
+  if(!S.hhOff||Date.now()-S.hhOff<HHOFF_MS)return;
+  S.hhOff=0;if(S.app&&S.screen==='operasi')render();
+}
 function hhDone(lamp,t,d){S.hhLast={lamp:lamp,t:t,d:d};blink(lamp);}
 /* Import: scan pertama = inner, scan kedua = outer. Kode yang sudah terdaftar langsung ditolak di langkahnya. */
 function hhImport(outcome,now){
@@ -1516,15 +1634,19 @@ function impTick(){
   var inner=S.imp.inner;S.imp=null;
   hhDone('y','Import timeout','Kode outer tidak di-scan dalam '+IMPORT_MS/1000+' detik. Ulangi dari kode inner.');
   audit('pair','Handheld import timeout','Inner '+inner);
-  say('Scan handheld mode Import: '+S.hhLast.t+'.');
+  say('Scan handheld Import: '+S.hhLast.t+'.');
   if(S.screen==='operasi'||S.rw)render();
 }
 function hhScan(outcome){
   if(S.locked){say('Handheld terkunci. Login dulu.');return;}
   if(S.screen==='login'){say('Login dulu untuk menjalankan simulasi.');return;}
+  if(!S.rw&&curMode()!=='handheld'){
+    S.hhOff=Date.now();if(!bypassOn())blink('y'); /* saat bypass, lampu kuning harus tetap menyala terus */
+    say('Scan handheld diabaikan: mode sekarang '+MODES[curMode()].n+'. Pilih mode Handheld dulu.');render();return;
+  }
   settleLate();
   var m=S.rw?'import':S.hh,now=new Date(),act=activePairs(),p,res;
-  if(m==='start'){say('Mode Start menunggu work order. Pakai tombol Scan work order.');return;}
+  if(m==='start'){say('Handheld Start menunggu work order. Pakai tombol Scan work order.');return;}
   if(m==='baca'){
     if(outcome==='ok'&&act.length){p=act[act.length-1];hhDone('g','Registered','Inner '+p.inner+', outer '+p.outer+'.');}
     else hhDone('y','Not registered',outcome==='ok'?'Belum ada pair tersimpan di batch ini.':'Kode ini belum punya pair.');
@@ -1539,7 +1661,7 @@ function hhScan(outcome){
       audit('pair','Handheld delete',S.hhLast.d,'Active','Deleted');
     }else{hhDone('y','Delete rejected',act.length?'Kode tidak terdaftar.':'Belum ada pair untuk di-delete.');audit('pair','Handheld delete rejected',S.hhLast.d);}
   }
-  say('Scan handheld mode '+HH[m].n+(S.rw?' untuk Batch '+S.rw.no:'')+': '+(res||S.hhLast.t)+'.');
+  say('Scan handheld '+HH[m].n+(S.rw?' untuk Batch '+S.rw.no:'')+': '+(res||S.hhLast.t)+'.');
   render();
 }
 function scanWo(){
@@ -1547,7 +1669,7 @@ function scanWo(){
   if(S.screen==='login'){say('Login dulu untuk menjalankan simulasi.');return;}
   if(S.batch){say('Batch masih aktif. Complete batch dulu sebelum scan work order.');return;}
   if(!can().batch){say('Role '+S.role+' tidak bisa start batch.');return;}
-  if(!(S.hh==='start'||(S.screen==='mulai'&&S.mb.tab==='scan'))){say('Pilih handheld mode Start dulu, atau buka Start Batch lalu Scan Work Order.');return;}
+  if(!((curMode()==='handheld'&&S.hh==='start')||(S.screen==='mulai'&&S.mb.tab==='scan'))){say('Pilih Start di mode Handheld dulu, atau buka Start Batch lalu Scan Work Order.');return;}
   S.screen='mulai';S.mb.tab='scan';S.mb.err='';
   S.mb.scan={prod:PRODUCTS[1],no:String(1000000+Math.floor(Math.random()*8999999)),date:ymd(new Date())};
   say('Work order terbaca. Isi work order ini data contoh.');
@@ -1684,7 +1806,7 @@ window.addEventListener('resize',fit);
 $('#fit').addEventListener('scroll',function(e){e.currentTarget.scrollLeft=0;e.currentTarget.scrollTop=0;});
 $('#sim').addEventListener('toggle',fit);
 setInterval(function(){var c=$('#clock');if(c)c.textContent=hms(new Date());},1000);
-setInterval(function(){impTick();redTick();},200);
+setInterval(function(){impTick();redTick();hhOffTick();},200);
 
 window.__rancangan={state:S,buildCsv:buildCsv,buildXlsx:buildXlsx};
 render();fit();
