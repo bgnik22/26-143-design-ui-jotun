@@ -32,23 +32,59 @@ button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 button:disabled{cursor:default}
 
-/* Panel simulasi: alat bantu review, bukan bagian dari aplikasi */
-.sim{background:var(--panel);border-bottom:3px solid var(--ink);padding:8px 14px 10px;font-size:14px;line-height:1.35}
-.sim summary{font-size:16px;font-weight:700;min-height:44px;display:flex;align-items:center;gap:10px;cursor:pointer}
-.sim summary span{font-weight:400;color:var(--ink-2)}
-.sim-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:stretch}
-.sim fieldset{border:1px solid #8A939F;border-radius:4px;padding:2px 8px 8px;margin:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}
-.sim legend{font-weight:700;padding:0 4px;font-size:13px}
+/* Panel simulasi: alat bantu review, bukan bagian dari aplikasi.
+   Jendela lebar: di sisi kiri, supaya tinggi jendela dipakai layar aplikasi. Jendela sempit dan HP: di atas, tertutup dari awal. */
+.sim{background:var(--panel);border-bottom:3px solid var(--ink);padding:0 14px;font-size:14px;line-height:1.35}
+.sim summary{font-weight:700;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none}
+.sim summary::-webkit-details-marker{display:none}
+.sim summary span{font-weight:600;color:var(--srv);text-decoration:underline;text-underline-offset:3px}
+.sim summary .aktif{color:var(--ng);text-decoration:none;margin-left:auto}
+.sim>summary{font-size:16px}
+.sim details[open]>summary .buka,.sim details:not([open])>summary .tutup,.sim[open]>summary .buka,.sim:not([open])>summary .tutup{display:none}
+.sim-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-start}
+.sim fieldset,.sim-g{border:1px solid #8A939F;border-radius:4px;padding:2px 8px 8px;margin:0;min-width:0}
+.sim fieldset,.sim-gi,.sim-c{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sim legend{font-weight:700;padding:0 4px}
 .sim select,.sim button{min-height:44px;padding:4px 10px;border:1px solid var(--ink);border-radius:4px;background:var(--paper)}
 .sim button{font-weight:600}
 .sim button:hover{background:#E6E9ED}
+.sim button:disabled,.sim select:disabled{background:#E6E9ED;border-color:#9AA3AF;color:var(--ink-3)}
 .sim label{display:inline-flex;gap:6px;align-items:center;min-height:44px}
-.sim input[type=checkbox]{width:20px;height:20px}
+.sim input[type=checkbox]{width:20px;height:20px;margin:0}
 .sim :focus-visible{outline:3px solid var(--srv);outline-offset:2px}
-#simMsg{margin:8px 0 0;font-weight:600;min-height:1.35em}
+.sim-ft{padding:8px 0 10px}
+#simMsg{margin:0 0 4px;font-weight:600;min-height:1.35em}
+.sim-note{margin:0;font-size:13px;color:var(--ink-2)}
 
 .fit{margin:12px auto;overflow:hidden;overflow:clip}
 .stage{width:1920px;height:1080px;position:relative;transform-origin:0 0;background:var(--bg)}
+
+@media (min-width:1000px){
+  body{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start}
+  .sim{width:44px;height:100vh;position:sticky;top:0;padding:0;border-bottom:0;border-right:3px solid var(--ink);font-size:13px;overflow:hidden}
+  .sim[open]{width:276px}
+  .sim>summary{min-height:40px;padding:0 10px;font-size:15px}
+  .sim:not([open])>summary{height:100%;width:100%;align-items:center;flex-direction:row-reverse;justify-content:flex-end;writing-mode:vertical-rl;padding:14px 0}
+  .sim>summary:focus-visible{outline-offset:-4px}
+  .sim-body{height:calc(100vh - 40px);display:flex;flex-direction:column}
+  .sim-row{flex:1 1 auto;min-height:0;overflow-y:auto;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:6px;padding:0 8px 8px}
+  .sim fieldset,.sim-g{padding:0 8px 8px;flex:none}
+  .sim fieldset,.sim-gi{gap:6px}
+  .sim-g summary{min-height:30px}
+  .sim .pilih,.sim-row button{flex:1 1 auto}
+  .sim-row .penuh{flex:1 0 100%}
+  .sim-c{flex:1 0 100%;display:grid;grid-template-columns:auto auto;gap:0 8px}
+  .sim .pilih select{flex:1 1 0;min-width:0}
+  .sim-ft{flex:none;padding:6px 10px 8px;border-top:1px solid #8A939F}
+  #simMsg{min-height:2.7em}
+  .sim-note{font-size:12px}
+}
+/* Dengan mouse, kontrolnya boleh lebih rapat. Layar sentuh tetap 44 px. */
+@media (min-width:1000px) and (pointer:fine){
+  .sim select,.sim button{min-height:30px;padding:2px 6px}
+  .sim label{min-height:26px}
+  .sim input[type=checkbox]{width:16px;height:16px}
+}
 
 /* Aplikasi, ukuran asli 1920 x 1080 */
 .app{position:absolute;inset:0;background:var(--bg);color:var(--ink);font-size:22px;line-height:1.25;display:grid;grid-template-rows:88px 1fr 104px;overflow:hidden;overflow:clip}
@@ -335,44 +371,47 @@ button:disabled{cursor:default}
 <body>
 
 <details class="sim" id="sim" open>
-  <summary>Panel simulasi <span>Rancangan layar aplikasi RADAR-ELV, 26-143, Draft A. Semua kode, produk, alamat, dan angka di layar adalah data contoh.</span></summary>
+  <summary>Panel simulasi <span class="tutup">Sembunyikan</span><span class="buka">Buka</span></summary>
+  <div class="sim-body">
   <div class="sim-row">
-    <fieldset><legend>Line dan user</legend>
-      <label>Line type <select id="simLine"><option value="otomatis">Otomatis</option><option value="manual">Manual</option></select></label>
-      <label>Role <select id="simRole"><option>Viewer</option><option selected>Operator</option><option>Supervisor</option><option>Administrator</option></select></label>
-    </fieldset>
-    <fieldset><legend>PC line dan panel</legend>
-      <label><input type="checkbox" id="offApp"> Aplikasi mati</label>
-      <button type="button" id="simAuto">Auto logout</button>
-      <button type="button" id="simPanel">Tombol reset di panel</button>
-    </fieldset>
-    <fieldset><legend>Kondisi</legend>
-      <label>Server <select id="simServer"><option value="1">Connected</option><option value="0">Disconnected</option></select></label>
-      <button type="button" id="simSync">Run sync</button>
-      <button type="button" id="simOther">Terima pair line lain</button>
-    </fieldset>
-    <fieldset><legend>Disconnect device</legend>
-      <label><input type="checkbox" id="offTop"> Top Camera</label>
-      <label><input type="checkbox" id="offSide"> Side Camera</label>
-      <label><input type="checkbox" id="offPlc"> PLC</label>
-    </fieldset>
-    <fieldset><legend>Alarm PLC (line otomatis)</legend>
-      <label><input type="checkbox" id="offAir"> Low air pressure</label>
-      <button type="button" id="simRej">Reject not detected</button>
-    </fieldset>
     <fieldset><legend>Kemasan masuk titik scan</legend>
-      <button type="button" id="simOk">Kemasan PASS</button>
-      <label>FAIL reason <select id="simNg"></select></label>
-      <button type="button" id="simNgGo">Kemasan FAIL</button>
-      <button type="button" id="simLift">Kemasan diangkat</button>
+      <button type="button" id="simOk" aria-label="Kemasan PASS">PASS</button>
+      <button type="button" id="simNgGo" aria-label="Kemasan FAIL">FAIL</button>
+      <button type="button" id="simLift" aria-label="Kemasan diangkat">Diangkat</button>
+      <label class="pilih penuh">FAIL reason <select id="simNg"></select></label>
     </fieldset>
     <fieldset><legend>Handheld</legend>
-      <label>Result <select id="simHh"><option value="ok">OK</option><option value="no">Rejected</option></select></label>
+      <label class="pilih">Result <select id="simHh"><option value="ok">OK</option><option value="no">Rejected</option></select></label>
       <button type="button" id="simHhGo">Scan kode</button>
       <button type="button" id="simWo">Scan work order</button>
     </fieldset>
+    <fieldset><legend>Line dan user</legend>
+      <label class="pilih penuh">Line type <select id="simLine"><option value="otomatis">Otomatis</option><option value="manual">Manual</option></select></label>
+      <label class="pilih">Role <select id="simRole"><option>Viewer</option><option selected>Operator</option><option>Supervisor</option><option>Administrator</option></select></label>
+      <button type="button" id="simAuto">Auto logout</button>
+    </fieldset>
+    <details class="sim-g" open><summary>Gangguan <span class="aktif" id="simAktif"></span><span class="tutup">Lipat</span><span class="buka">Buka</span></summary>
+      <div class="sim-gi">
+        <label class="pilih penuh">Server <select id="simServer"><option value="1">Connected</option><option value="0">Disconnected</option></select></label>
+        <button type="button" id="simSync">Run sync</button>
+        <button type="button" id="simOther">Pair line lain</button>
+        <div class="sim-c">
+          <label><input type="checkbox" id="offTop"> Top Camera off</label>
+          <label><input type="checkbox" id="offPlc"> PLC off</label>
+          <label><input type="checkbox" id="offSide"> Side Camera off</label>
+          <label><input type="checkbox" id="offApp"> Aplikasi mati</label>
+          <label><input type="checkbox" id="offAir"> Low air pressure</label>
+        </div>
+        <button type="button" id="simRej">Reject not detected</button>
+        <button type="button" id="simPanel">Reset di panel</button>
+      </div>
+    </details>
   </div>
-  <p id="simMsg" role="status" aria-live="polite"></p>
+  <div class="sim-ft">
+    <p id="simMsg" role="status" aria-live="polite"></p>
+    <p class="sim-note">Rancangan layar aplikasi RADAR-ELV, 26-143, Draft A. Semua kode, produk, alamat, dan angka di layar adalah data contoh.</p>
+  </div>
+  </div>
 </details>
 
 <div class="fit" id="fit"><div class="stage" id="stage"><div id="app"></div></div></div>
@@ -1438,7 +1477,7 @@ function setAir(low){
 function rejMiss(){
   var a=alarm();
   if(a&&a.hold&&!bypassOn()){say('Conveyor sudah berhenti karena alarm: '+a.all+'.');return;}
-  if(!S.last||S.last.type!=='ng'){say('Jalankan Kemasan FAIL dulu. Alarm ini muncul setelah pusher bekerja.');return;}
+  if(!S.last||S.last.type!=='ng'){say('Jalankan kemasan FAIL dulu. Alarm ini muncul setelah pusher bekerja.');return;}
   raise('rej');
   say('PLC mengirim alarm: kemasan FAIL tidak terdeteksi di jalur reject.');
   render();
@@ -1452,6 +1491,9 @@ function syncSim(){
   $('#offAir').checked=S.air;
   $('#simLine').value=S.lineType;$('#simRole').value=S.role;$('#simServer').value=S.server?'1':'0';
   $('#offTop').checked=!S.dev.camTop;$('#offSide').checked=!S.dev.camSide;$('#offPlc').checked=!S.dev.plc;
+  /* Jumlah gangguan tetap terlihat walaupun kelompoknya dilipat */
+  var n=[!S.server,!S.dev.camTop,!S.dev.camSide,!S.dev.plc,!S.app,S.air].filter(Boolean).length;
+  $('#simAktif').textContent=n?n+' aktif':'';
 }
 $('#simNg').innerHTML=Object.keys(REASONS).filter(function(k){return k!=='nobatch';}).map(function(k){return '<option value="'+k+'">'+REASONS[k].t+'</option>';}).join('');
 $('#simLine').addEventListener('change',function(e){
@@ -1497,12 +1539,21 @@ $('#simHhGo').addEventListener('click',function(){hhScan($('#simHh').value);});
 $('#simWo').addEventListener('click',scanWo);
 
 /* ---------- Skala: layar 1920 x 1080 dipaskan ke jendela ---------- */
+/* Jendela lebar: panel di kiri dan terbuka, layar aplikasi memakai sisa lebar dan seluruh tinggi jendela dengan jarak 12 px.
+   Jendela sempit: panel di atas dan tertutup. Buka-tutupnya hanya diatur saat berganti dari satu ke yang lain, supaya pilihan orang yang memakai tidak ditimpa. */
+var side=window.matchMedia('(min-width:1000px)'),sideNow=null;
 function fit(){
-  var f=$('#fit'),w=document.documentElement.clientWidth,top=f.getBoundingClientRect().top+window.scrollY;
+  var f=$('#fit'),left=side.matches;
+  if(left!==sideNow){sideNow=left;$('#sim').open=left;}
+  /* Ukuran lama dilepas dulu, supaya scrollbar sementara tidak ikut terhitung */
+  f.style.width=f.style.height='0';
+  var w=document.documentElement.clientWidth-(left?$('#sim').offsetWidth+24:0),top=f.getBoundingClientRect().top+window.scrollY;
   var k=Math.min(1,w/1920,Math.max(0.3,(window.innerHeight-top-12)/1080));
   $('#stage').style.transform='scale('+k+')';
   f.style.width=(1920*k)+'px';f.style.height=(1080*k)+'px';
 }
+window.addEventListener('load',fit);
+side.addEventListener('change',fit);
 window.addEventListener('resize',fit);
 $('#fit').addEventListener('scroll',function(e){e.currentTarget.scrollLeft=0;e.currentTarget.scrollTop=0;});
 $('#sim').addEventListener('toggle',fit);
