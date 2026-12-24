@@ -510,7 +510,7 @@ function resultVM(){
   if(a&&!bypassOn())return {v:'alarm',wide:1,label:'Alarm',word:'Alarm',reason:a.t,guide:a.g,lamps:{r:1},reset:a.reset};
   if(S.plcMode==='bypass'){
     var n=S.batch?S.cnt.bypass:S.bypassIdle;
-    return {v:'bypass',wide:1,label:'Mode, diaktifkan oleh '+esc(S.bypassBy),word:'Bypass',reason:'Kemasan lewat tanpa inspeksi',guide:'Kemasan lewat selama bypass: '+n+'. Kamera tidak di-trigger.',time:S.bypassAt,lamps:{}};
+    return {v:'bypass',wide:1,label:'Mode, diaktifkan oleh '+esc(S.bypassBy),word:'Bypass',reason:'Kemasan lewat tanpa inspeksi',guide:'Kemasan lewat selama bypass: '+n+'. Kamera tidak di-trigger.',time:S.bypassAt,lamps:{y:1}};
   }
   if(L&&L.type==='ok')return {v:'ok',label:'Last result',word:'PASS',reason:'Pair saved',guide:'',pair:L,time:L.t,lamps:{g:1}};
   if(L&&L.type==='ng'){
